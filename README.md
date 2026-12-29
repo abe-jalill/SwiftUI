@@ -2,7 +2,7 @@
 
 A native, iPhone-only SwiftUI vault opened with an NFC sticker and a separate PIN. Local storage is the default. Encrypted, versioned iCloud backups are optional.
 
-**Status: development build.** The native app, all 16 XCTest cases, and the unsigned simulator configuration passed [macOS CI](https://github.com/abe-jalill/SwiftUI/actions/runs/52434879060). UI updates must also pass the workflow on their own commit. This Windows workspace has no Apple SDK or connected iPhone. Use test files until the device checklist and security review are complete.
+**Status: development build.** The redesigned native app, all 16 XCTest cases, and the unsigned simulator configuration passed [macOS CI](https://github.com/abe-jalill/SwiftUI/actions/runs/52439079579) at source commit `d71aa7f`. This Windows workspace has no Apple SDK or connected iPhone. Visual checks across device sizes and real-device testing remain on the [acceptance checklist](docs/DEVICE_TESTING.md). Use test files until that checklist and security review are complete.
 
 ## Included
 

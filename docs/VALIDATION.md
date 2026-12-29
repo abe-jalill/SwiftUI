@@ -16,9 +16,12 @@ The first macOS run compiled the normal app and tests with Xcode 16.4, and 14 of
 
 Commit `405fd4014a724653d9ed27459cfe2ec4689692fb` passed the complete [macOS workflow](https://github.com/abe-jalill/SwiftUI/actions/runs/52434879060): normal Debug compilation, 16 tests with zero failures, and the universal simulator Preview build. The workflow used Xcode 16.4. The remaining log warnings concerned stripping signed XCTest support libraries and skipped App Intents metadata; no App Intents dependency is intended.
 
+The warm-white/orange responsive SwiftUI redesign at `d71aa7f1d006e1a705c6691782113f08d41a7c30` also passed the complete [macOS workflow](https://github.com/abe-jalill/SwiftUI/actions/runs/52439079579): normal app compilation, all 16 tests with zero failures, and the separate arm64/x86_64 simulator Preview build. No Swift source errors appeared in the completed job log. The same XCTest stripping and unused App Intents metadata warnings remain.
+
+The redesigned project contains 21 Swift source references and 76 Xcode objects. Portable project validation and Swift syntax parsing passed. The main custom text/button color pairs were checked numerically: light accent 8.64:1, light body 15.39:1, light secondary 5.01:1, light button 8.76:1, dark accent 9.80:1, dark secondary 8.14:1, and dark button 6.75:1. These checks do not replace testing the rendered controls, materials, or accessibility behavior.
+
 ## Pending
 
-- The warm-white/orange responsive SwiftUI redesign must pass macOS CI on its own commit.
 - Visual verification on small and large iPhones, portrait/landscape, light/dark appearance, and accessibility text sizes. Compilation alone does not verify every layout.
 - Real-iPhone NFC, Keychain, camera, lifecycle, and FileManager directory replacement tests.
 - Configured CloudKit development and production backup/list/restore tests.

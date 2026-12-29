@@ -30,6 +30,21 @@ Use disposable test files. Record the iPhone model, iOS version, build number, i
 - [ ] Verify the idle timeout while reading, scrolling, typing, and interacting with native controls.
 - [ ] Locking from Settings or the header dismisses sensitive views and sheets.
 
+## Native UI layout checks (Simulator or iPhone)
+
+These checks do not require an NFC sticker when using the separate simulator Preview configuration. They exercise the same SwiftUI screens as the normal app.
+
+- [ ] Check a small iPhone, a standard iPhone, and a large iPhone in portrait and landscape. Folder cards scroll horizontally on narrow screens and fit across wider screens; the item grid adapts to the available width.
+- [ ] Check light, dark, and system appearance. Light surfaces are warm white with a deep burnt-orange accent (`#80330D`); controls retain readable contrast in both themes.
+- [ ] Check default text, the largest standard text size, and accessibility text sizes. Folder cards become stacked controls, the item grid becomes a single column, and long content can scroll.
+- [ ] Open a portrait photo and a landscape photo. Pinch, double-tap, use the zoom buttons, pan, and rotate the phone. Reset returns to fit; zoom controls remain reachable.
+- [ ] Open a multi-page PDF, scroll and pinch, and rotate the phone. The canvas uses the available height rather than a fixed preview height.
+- [ ] Open a long note and a UTF-8 text file. Select text, change reading size, and verify the text scrolls independently of the navigation/actions.
+- [ ] Open a file with a long name and a file without an in-app preview. File information, export, back navigation, and delete remain reachable.
+- [ ] On a wide landscape screen, check the reader and information sidebar. On narrow screens, information opens in a native sheet and the action bar simplifies when necessary.
+- [ ] Compose a long note with the keyboard open, including at larger text sizes. The title can wrap, the editor scrolls, and Save/Cancel remain in the native toolbar.
+- [ ] Turn on Reduce Motion and VoiceOver. Folder opening and zoom controls remain usable without relying on animation or gestures alone.
+
 ## Keys and recovery
 
 - [ ] Authenticate the primary tag + PIN, pair a second blank tag, and open the same files with either key.
