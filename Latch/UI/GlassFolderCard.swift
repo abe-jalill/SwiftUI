@@ -82,7 +82,7 @@ struct GlassFolderCard: View {
                     actions
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.body.weight(.medium))
                         .frame(width: 44, height: 44).background(.thinMaterial, in: Circle())
                 }
                 .accessibilityLabel("\(title) folder options")
@@ -111,8 +111,8 @@ struct GlassFolderCard: View {
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.primary.opacity(0.07), lineWidth: 0.5))
             .overlay(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: item.kind.symbol).font(.system(size: 17, weight: .light)).foregroundStyle(LatchStyle.accent)
-                    Text(item.name).font(.system(size: 7, weight: .medium)).lineLimit(2)
+                    Image(systemName: item.kind.symbol).font(.body.weight(.light)).foregroundStyle(LatchStyle.accent)
+                    Text(item.name).font(.caption2.weight(.medium)).lineLimit(2)
                     RoundedRectangle(cornerRadius: 2).fill(Color.primary.opacity(0.10)).frame(height: 2)
                 }.padding(12)
             }

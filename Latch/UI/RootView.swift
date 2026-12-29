@@ -37,8 +37,8 @@ struct PrivacyCurtain: View {
         ZStack {
             LatchStyle.background.ignoresSafeArea()
             VStack(spacing: 18) {
-                Image(systemName: "lock").font(.system(size: 35, weight: .ultraLight))
-                Text("latch").font(.system(size: 28, weight: .regular, design: .serif))
+                Image(systemName: "lock").font(.largeTitle.weight(.ultraLight))
+                Text("latch").font(.system(.title, design: .serif))
             }
         }
         .accessibilityLabel("Vault contents hidden")
@@ -82,7 +82,7 @@ struct WelcomeView: View {
                     Eyebrow(text: "Your key. Your space.").padding(.top, 28)
                     Text("Some things\nare just yours.")
                         .font(.system(.largeTitle, design: .serif))
-                        .multilineTextAlignment(.center).lineSpacing(0)
+                        .multilineTextAlignment(.center)
                         .padding(.top, 15)
                     Text("A quiet home for your photos, notes, and files.\nOpened with a physical key and your PIN.")
                         .font(.subheadline).foregroundStyle(.secondary)

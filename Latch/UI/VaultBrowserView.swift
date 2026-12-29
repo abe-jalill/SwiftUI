@@ -326,7 +326,7 @@ struct VaultBrowserView: View {
     private var emptyState: some View {
         VStack(spacing: 18) {
             Image(systemName: !search.isEmpty ? "magnifyingglass" : (location.isTrash ? "trash" : "folder"))
-                .font(.system(size: 38, weight: .ultraLight)).foregroundStyle(LatchStyle.accent)
+                .font(.largeTitle.weight(.ultraLight)).foregroundStyle(LatchStyle.accent)
             Text(!search.isEmpty ? "No matches yet." : (location.isTrash ? "All clear." : (location == .starred ? "Keep favorites close." : "A little room for more.")))
                 .font(.system(.title2, design: .serif))
             Text(!search.isEmpty ? "Try another name or clear the type filter." : (location.isTrash ? "Deleted items appear here until you remove them permanently." :

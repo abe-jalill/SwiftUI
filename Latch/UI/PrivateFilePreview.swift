@@ -78,7 +78,7 @@ struct PrivateText: View {
             Rectangle().fill(LatchStyle.line).frame(height: 1)
             ScrollView {
                 Text(text)
-                    .font(largeText ? .title3 : .body).lineSpacing(8)
+                    .font(largeText ? .title3 : .body)
                     .textSelection(.enabled)
                     .frame(maxWidth: 660, alignment: .leading)
                     .padding(24).frame(maxWidth: .infinity, alignment: .center)

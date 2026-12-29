@@ -6,9 +6,10 @@ enum LatchStyle {
     static let background = adaptive(0xFFFDFC, 0x171411)
     static let card = adaptive(0xFFFFFF, 0x241E19)
     static let canvas = adaptive(0xF8F2EC, 0x1C1713)
-    static let accent = adaptive(0x80330D, 0xF2AF80)
+    // Raise the deep orange's brightness by 20% while preserving its hue.
+    static let accent = adaptive(0x9A3D10, 0xF2AF80)
     static let accentSoft = adaptive(0xFBEEE3, 0x39271B)
-    static let button = adaptive(0x80330D, 0x974219)
+    static let button = adaptive(0x9A3D10, 0xB54F1E)
     static let ink = adaptive(0x2C231C, 0xF8EFE7)
     static let muted = adaptive(0x796C61, 0xBAAA9C)
     static let line = adaptive(0xEDE2D9, 0x45362B)
@@ -49,7 +50,7 @@ struct PrimaryButton: View {
 struct Eyebrow: View {
     let text: String
     var body: some View {
-        Text(text.uppercased()).font(.caption2.weight(.semibold)).tracking(1.8).foregroundStyle(LatchStyle.muted)
+        Text(text.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(LatchStyle.muted)
     }
 }
 
@@ -64,7 +65,7 @@ struct KeyArtwork: View {
                 .frame(width: compact ? 96 : 142, height: compact ? 96 : 142)
                 .shadow(color: .black.opacity(0.06), radius: 25, y: 12)
                 .overlay {
-                    Image(systemName: "lock").font(.system(size: compact ? 32 : 48, weight: .ultraLight)).foregroundStyle(LatchStyle.accent)
+                    Image(systemName: "lock").font(.system(compact ? .title : .largeTitle).weight(.ultraLight)).foregroundStyle(LatchStyle.accent)
                 }
                 .rotationEffect(.degrees(-8))
             Circle().fill(LatchStyle.accent).frame(width: 7, height: 7).offset(x: compact ? 71 : 118, y: compact ? -28 : -40)

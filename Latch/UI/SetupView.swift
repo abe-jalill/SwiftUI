@@ -55,7 +55,7 @@ struct SetupView: View {
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(recoveryCode)
                 .accessibilityIdentifier("setup.recoveryKey")
-                .font(.system(size: 21, weight: .medium, design: .monospaced)).lineSpacing(8)
+                .font(.system(.title3, design: .monospaced).weight(.medium))
                 .padding(22).frame(maxWidth: .infinity, alignment: .leading)
                 .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 20))
                 .accessibilityLabel("Recovery key: \(recoveryCode)")

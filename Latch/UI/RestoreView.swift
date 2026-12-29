@@ -9,7 +9,7 @@ struct RestoreView: View {
 
     var body: some View {
         SheetScaffold(title: "Restore from iCloud") {
-            Image(systemName: "arrow.down.icloud").font(.system(size: 40, weight: .ultraLight)).padding(.vertical, 10)
+            Image(systemName: "arrow.down.icloud").font(.largeTitle.weight(.ultraLight)).padding(.vertical, 10)
             Text("Bring your\nspace back.").font(.system(.largeTitle, design: .serif))
             Text("Choose a snapshot from the same iCloud account. You'll still need its physical key and PIN, or its recovery key, to open it.")
                 .font(.subheadline).foregroundStyle(.secondary)

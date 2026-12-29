@@ -178,7 +178,7 @@ struct FolderInformationView: View {
     }
     var body: some View {
         SheetScaffold(title: "Folder details") {
-            Image(systemName: "folder").font(.system(size: 48, weight: .ultraLight)).foregroundStyle(LatchStyle.accent)
+            Image(systemName: "folder").font(.largeTitle.weight(.ultraLight)).imageScale(.large).foregroundStyle(LatchStyle.accent)
             Text(folder.name).font(.system(.title, design: .serif)).textSelection(.enabled)
             Text(store.folderPath(folder.id)).font(.subheadline).foregroundStyle(LatchStyle.muted).textSelection(.enabled)
             VStack(alignment: .leading, spacing: 20) {

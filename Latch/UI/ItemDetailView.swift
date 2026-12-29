@@ -147,7 +147,7 @@ struct ItemDetailView: View {
                     ScrollView {
                         VStack(spacing: 20) {
                             Image(systemName: "doc.badge.lock")
-                                .font(.system(size: 52, weight: .ultraLight)).foregroundStyle(LatchStyle.accent)
+                                .font(.largeTitle.weight(.ultraLight)).imageScale(.large).foregroundStyle(LatchStyle.accent)
                                 .padding(28).background(LatchStyle.accentSoft, in: RoundedRectangle(cornerRadius: 28))
                             Text("Safely tucked away.").font(.system(.title2, design: .serif))
                             Text("This file doesn't have an in-app preview. Export a copy to open it in a compatible app.")
@@ -239,7 +239,7 @@ struct NoteComposerView: View {
                 TextField("Give it a title", text: $title, axis: .vertical)
                     .font(.system(.title, design: .serif)).lineLimit(1...3)
                     .onChange(of: title) { _, value in title = String(value.prefix(240)); store.activity() }
-                TextEditor(text: $text).scrollContentBackground(.hidden).font(.body).lineSpacing(6)
+                TextEditor(text: $text).scrollContentBackground(.hidden).font(.body)
                     .onChange(of: text) { _, _ in store.activity() }
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty { Text("A thought worth keeping.").foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false) }
@@ -305,7 +305,7 @@ struct ExportView: View {
 
     var body: some View {
         SheetScaffold(title: sharing ? "Share a copy" : "Export a copy") {
-            Image(systemName: "square.and.arrow.up").font(.system(size: 38, weight: .ultraLight)).padding(.vertical, 12)
+            Image(systemName: "square.and.arrow.up").font(.largeTitle.weight(.ultraLight)).padding(.vertical, 12)
             Text("A copy outside\nyour vault.").font(.system(.largeTitle, design: .serif))
             Text(sharing ? "The shared copy won't have Latch protection. Verify your PIN and physical key before choosing an app or recipient." :
                 "The exported copy won't have Latch protection. Verify your PIN and physical key before choosing where to save it.")

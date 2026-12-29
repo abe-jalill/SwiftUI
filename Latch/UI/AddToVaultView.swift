@@ -147,7 +147,7 @@ struct AddToVaultView: View {
                 }
             }
             if source == .note {
-                TextEditor(text: $note).font(.body).lineSpacing(6).scrollContentBackground(.hidden)
+                TextEditor(text: $note).font(.body).scrollContentBackground(.hidden)
                     .frame(minHeight: 180).padding(12).background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 18))
                     .overlay(RoundedRectangle(cornerRadius: 18).stroke(LatchStyle.line, lineWidth: 1))
                     .accessibilityLabel("Note text")
@@ -168,7 +168,7 @@ struct AddToVaultView: View {
         VStack(alignment: .leading, spacing: 24) {
             ZStack {
                 Circle().fill(LatchStyle.accentSoft).frame(width: 100, height: 100)
-                Image(systemName: "tray.and.arrow.down").font(.system(size: 36, weight: .light)).foregroundStyle(LatchStyle.accent)
+                Image(systemName: "tray.and.arrow.down").font(.largeTitle.weight(.light)).foregroundStyle(LatchStyle.accent)
                     .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
             }.frame(maxWidth: .infinity).padding(.vertical, 20)
             Text("Finding its place.").font(.system(.largeTitle, design: .serif))
@@ -188,7 +188,7 @@ struct AddToVaultView: View {
     private var finished: some View {
         VStack(alignment: .leading, spacing: 22) {
             Image(systemName: pending.isEmpty ? "checkmark.circle.fill" : "exclamationmark.circle")
-                .font(.system(size: 58, weight: .light)).foregroundStyle(LatchStyle.accent)
+                .font(.largeTitle.weight(.light)).imageScale(.large).foregroundStyle(LatchStyle.accent)
                 .padding(24).background(LatchStyle.accentSoft, in: RoundedRectangle(cornerRadius: 28))
             Text(createdFolderName != nil ? "Your folder is ready." : (pending.isEmpty ? "Safely tucked away." : "Let's finish this."))
                 .font(.system(.largeTitle, design: .serif))
