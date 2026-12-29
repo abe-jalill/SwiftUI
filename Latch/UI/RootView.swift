@@ -69,6 +69,7 @@ extension View {
 }
 
 struct WelcomeView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var setup = false
     @State private var restore = false
 
@@ -76,18 +77,23 @@ struct WelcomeView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 0) {
-                    HStack {
-                        Text("latch").font(.system(size: 33, weight: .regular, design: .serif))
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("latch").font(.system(.largeTitle, design: .serif))
+                            Eyebrow(text: "A physical kind of private")
+                        }.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 24)
+                    } else { HStack {
+                        Text("latch").font(.system(.largeTitle, design: .serif))
                         Spacer()
                         Eyebrow(text: "A physical kind of private")
                     }
-                    .padding(.bottom, 34)
+                    .padding(.bottom, 34) }
                     KeyArtwork().padding(.vertical, 12)
                     Eyebrow(text: "Your key. Your space.").padding(.top, 28)
                     Text("Some things\nare just yours.")
-                        .font(.system(size: 42, weight: .regular, design: .serif))
+                        .font(.system(.largeTitle, design: .serif))
                         .multilineTextAlignment(.center).lineSpacing(0)
-                        .minimumScaleFactor(0.7).padding(.top, 15)
+                        .padding(.top, 15)
                     Text("A quiet home for your photos, notes, and files.\nOpened with a physical key and your PIN.")
                         .font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center).padding(.top, 18)
@@ -117,10 +123,10 @@ struct LockedView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 25) {
-                Text("latch").font(.system(size: 34, weight: .regular, design: .serif)).padding(.top, 38)
+                Text("latch").font(.system(.largeTitle, design: .serif)).padding(.top, 24)
                 KeyArtwork().padding(.top, 25)
                 Eyebrow(text: "A space only you can open")
-                Text("Welcome back.").font(.system(size: 36, weight: .regular, design: .serif))
+                Text("Welcome back.").font(.system(.largeTitle, design: .serif))
                 Text("Enter your PIN, then tap your physical key.")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 PINField(text: $pin).padding(.top, 10)

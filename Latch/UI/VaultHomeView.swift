@@ -5,6 +5,8 @@ import UIKit
 
 struct VaultHomeView: View {
     @EnvironmentObject private var store: VaultStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var minimumCardWidth: CGFloat = 152
     @State private var filter: ItemKind?
     @State private var search = ""
     @State private var settings = false
@@ -15,67 +17,75 @@ struct VaultHomeView: View {
     @State private var camera = false
     @State private var photo: PhotosPickerItem?
     @State private var importSession: UUID?
+    @State private var sortOrder = SortOrder.newest
+
+    private enum SortOrder: String, CaseIterable {
+        case newest = "Newest first"
+        case name = "Name A–Z"
+    }
 
     private var filtered: [VaultItem] {
         store.items.filter { (filter == nil || $0.kind == filter) &&
             (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)) }
+            .sorted { sortOrder == .newest ? $0.createdAt > $1.createdAt :
+                $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 26) {
                     header
-                    HStack(spacing: 6) {
-                        Circle().fill(Color.primary).frame(width: 5, height: 5)
-                        Text("UNLOCKED").tracking(1.6)
-                        Text("·  THIS IPHONE").tracking(1.2).foregroundStyle(.secondary)
-                    }.font(.system(size: 9, weight: .semibold))
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("A little space.\nOnly yours.")
-                            .font(.system(size: 38, weight: .regular, design: .serif)).lineSpacing(0)
+                        Label("Vault unlocked", systemImage: "lock.open")
+                            .font(.caption.weight(.medium)).foregroundStyle(LatchStyle.accent)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .background(LatchStyle.accentSoft, in: Capsule())
+                        Text("Your private space.")
+                            .font(.system(.largeTitle, design: .serif)).padding(.top, 4)
+                            .accessibilityAddTraits(.isHeader)
                         Text("\(store.items.count) private \(store.items.count == 1 ? "item" : "items") · \(ByteCountFormatter.string(fromByteCount: Int64(store.usedBytes), countStyle: .file))")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(LatchStyle.muted)
                     }
-                    backupCard
-                    if filter == nil && search.isEmpty {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Eyebrow(text: "Your folders")
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(alignment: .top, spacing: 18) {
-                                    ForEach(ItemKind.allCases, id: \.self) { kind in
-                                        GlassFolderCard(kind: kind, items: store.items.filter { $0.kind == kind },
-                                            onBrowse: { filter = kind }, onAdd: { addToFolder(kind) })
-                                            .frame(width: 170)
-                                    }
-                                }
-                                .padding(.bottom, 12)
-                            }
-                            .scrollClipDisabled()
-                        }
-                    }
+                    if filter == nil && search.isEmpty { folderSection }
                     if !store.items.isEmpty { searchField }
                     filters
+                    HStack {
+                        Eyebrow(text: filter?.title ?? "All items")
+                        Spacer(minLength: 12)
+                        Menu {
+                            Picker("Sort items", selection: $sortOrder) {
+                                ForEach(SortOrder.allCases, id: \.self) { order in Text(order.rawValue).tag(order) }
+                            }
+                        } label: {
+                            Label("Sort", systemImage: "arrow.up.arrow.down")
+                                .font(.caption.weight(.medium)).frame(minHeight: 44)
+                        }.accessibilityLabel("Sort files: \(sortOrder.rawValue)")
+                    }
+                    .padding(.bottom, -12)
                     if filtered.isEmpty { emptyState }
                     else {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 12)], spacing: 12) {
+                        LazyVGrid(columns: dynamicTypeSize.isAccessibilitySize ? [GridItem(.flexible())] :
+                            [GridItem(.adaptive(minimum: minimumCardWidth), spacing: 14)], spacing: 14) {
                             ForEach(filtered) { item in
                                 NavigationLink { ItemDetailView(item: item) } label: { ItemCard(item: item) }
                                     .buttonStyle(.plain)
                             }
                         }
                     }
+                    backupCard
                     Label("Encrypted here. Opened by you.", systemImage: "lock.shield")
-                        .font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 16)
+                        .font(.caption).foregroundStyle(LatchStyle.muted).frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
-                .padding(24).frame(maxWidth: 720).frame(maxWidth: .infinity)
+                .padding(20).frame(maxWidth: 1000).frame(maxWidth: .infinity)
             }
             .background(LatchStyle.background)
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom) {
                 PrimaryButton(title: "Add something private", symbol: "plus") { addMenu = true }
-                    .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 8)
-                    .background(LatchStyle.background.opacity(0.97))
+                    .frame(maxWidth: 520).padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 10)
+                    .frame(maxWidth: .infinity).background(LatchStyle.background)
+                    .overlay(alignment: .top) { Rectangle().fill(LatchStyle.line).frame(height: 1) }
             }
             .confirmationDialog("Add to your vault", isPresented: $addMenu, titleVisibility: .visible) {
                 Button("Write a note") { newNote = true }
@@ -119,22 +129,67 @@ struct VaultHomeView: View {
     }
 
     private var header: some View {
-        HStack {
-            Text("latch").font(.system(size: 32, weight: .regular, design: .serif))
-            Spacer()
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                brand
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(); headerActions }
+            }
+            if dynamicTypeSize.isAccessibilitySize { HStack { headerActions; Spacer() } }
+        }
+    }
+
+    private var brand: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text("latch").font(.system(.largeTitle, design: .serif))
+            Text(".").font(.system(.largeTitle, design: .serif)).foregroundStyle(LatchStyle.accent)
+        }.accessibilityElement(children: .ignore).accessibilityLabel("Latch")
+    }
+
+    private var headerActions: some View {
+        HStack(spacing: 10) {
             Button { store.lock() } label: {
-                Image(systemName: "lock").frame(width: 43, height: 43).background(LatchStyle.card, in: Circle())
+                Image(systemName: "lock").frame(width: 44, height: 44).background(LatchStyle.accentSoft, in: Circle())
             }.accessibilityLabel("Lock vault now")
             Button { settings = true } label: {
-                Image(systemName: "slider.horizontal.3").frame(width: 43, height: 43).background(LatchStyle.card, in: Circle())
+                Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44).background(LatchStyle.card, in: Circle())
+                    .overlay(Circle().stroke(LatchStyle.line, lineWidth: 1))
             }.accessibilityLabel("Vault settings")
         }
+    }
+
+    private var folderSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Eyebrow(text: "A place for everything")
+            if dynamicTypeSize >= .xxxLarge {
+                VStack(spacing: 12) {
+                    ForEach(ItemKind.allCases, id: \.self) { kind in folder(kind) }
+                }.padding(.top, 16)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 20) {
+                        ForEach(ItemKind.allCases, id: \.self) { kind in folder(kind).frame(minWidth: 160) }
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 20) {
+                            ForEach(ItemKind.allCases, id: \.self) { kind in folder(kind).frame(width: 176) }
+                        }.padding(.bottom, 12)
+                    }.scrollClipDisabled()
+                }
+            }
+        }
+    }
+
+    private func folder(_ kind: ItemKind) -> some View {
+        GlassFolderCard(kind: kind, items: store.items.filter { $0.kind == kind },
+                        onBrowse: { filter = kind }, onAdd: { addToFolder(kind) })
     }
 
     private var backupCard: some View {
         Button { settings = true } label: {
             HStack(spacing: 14) {
-                Image(systemName: store.preferences.cloudBackup ? "icloud" : "iphone").font(.system(size: 24, weight: .ultraLight))
+                Image(systemName: store.preferences.cloudBackup ? "icloud" : "iphone")
+                    .font(.title2.weight(.light)).foregroundStyle(LatchStyle.accent)
+                    .frame(width: 44, height: 48)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(store.preferences.cloudBackup ? (store.isBackingUp ? "Backing up securely" : "iCloud backup is on") : "Safe here. Back it up, too.")
                         .font(.footnote.weight(.semibold))
@@ -145,7 +200,7 @@ struct VaultHomeView: View {
                 Image(systemName: "arrow.up.right").font(.footnote)
             }
             .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 20))
+            .background(LatchStyle.accentSoft, in: RoundedRectangle(cornerRadius: 22))
         }.buttonStyle(.plain)
     }
 
@@ -153,7 +208,13 @@ struct VaultHomeView: View {
         HStack {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Find something", text: $search).font(.subheadline).onChange(of: search) { _, _ in store.activity() }
-        }.padding(14).background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 14))
+            if !search.isEmpty {
+                Button("Clear search", systemImage: "xmark.circle.fill") { search = "" }
+                    .labelStyle(.iconOnly).foregroundStyle(LatchStyle.muted).frame(minWidth: 32, minHeight: 32)
+            }
+        }.padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 52)
+            .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 17))
+            .overlay(RoundedRectangle(cornerRadius: 17).stroke(LatchStyle.line, lineWidth: 1))
     }
 
     private var filters: some View {
@@ -166,10 +227,10 @@ struct VaultHomeView: View {
     }
 
     private func filterButton(_ label: String, kind: ItemKind?) -> some View {
-        Button { filter = kind } label: {
-            Text(label).font(.footnote.weight(.medium)).padding(.horizontal, 19).padding(.vertical, 11)
-                .foregroundStyle(filter == kind ? Color(uiColor: .systemBackground) : Color.primary)
-                .background(filter == kind ? Color.primary : LatchStyle.card, in: Capsule())
+        Button { filter = kind; store.activity() } label: {
+            Text(label).font(.subheadline.weight(.medium)).padding(.horizontal, 20).padding(.vertical, 12)
+                .foregroundStyle(filter == kind ? Color.white : LatchStyle.muted)
+                .background(filter == kind ? LatchStyle.button : LatchStyle.canvas, in: Capsule())
         }.accessibilityAddTraits(filter == kind ? .isSelected : [])
     }
 
@@ -206,19 +267,28 @@ struct VaultHomeView: View {
 
 struct ItemCard: View {
     let item: VaultItem
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Image(systemName: item.kind.symbol).font(.system(size: 25, weight: .ultraLight))
+                Image(systemName: item.kind.symbol).font(.title2.weight(.light))
+                    .foregroundStyle(LatchStyle.accent).frame(width: 48, height: 48)
+                    .background(LatchStyle.accentSoft, in: RoundedRectangle(cornerRadius: 15))
                 Spacer()
-                Image(systemName: "arrow.up.right").font(.system(size: 10)).foregroundStyle(.secondary)
-            }.frame(height: 52, alignment: .top)
-            Text(item.name).font(.subheadline.weight(.medium)).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-            Text(item.createdAt.formatted(date: .abbreviated, time: .omitted))
-                .font(.caption2).foregroundStyle(.secondary)
+                Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(LatchStyle.muted)
+            }
+            Text(item.name).font(.subheadline.weight(.semibold)).lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file))
+                Text(item.createdAt.formatted(date: .abbreviated, time: .omitted))
+            }.font(.caption).foregroundStyle(LatchStyle.muted)
         }
         .padding(18).frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
         .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(LatchStyle.line, lineWidth: 1))
+        .shadow(color: .black.opacity(0.025), radius: 12, y: 4)
         .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens this item in the private reader")
     }
 }

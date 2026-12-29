@@ -13,7 +13,7 @@ struct SetupView: View {
     var body: some View {
         SheetScaffold(title: "Create your vault") {
             HStack(spacing: 6) {
-                ForEach(0..<3) { index in Capsule().fill(index <= step ? Color.primary : LatchStyle.line).frame(height: 3) }
+                ForEach(0..<3) { index in Capsule().fill(index <= step ? LatchStyle.accent : LatchStyle.line).frame(height: 3) }
             }
             Eyebrow(text: "Step \(step + 1) of 3")
             if step == 0 { pinStep }
@@ -31,7 +31,7 @@ struct SetupView: View {
 
     private var pinStep: some View {
         VStack(alignment: .leading, spacing: 22) {
-            Text("A PIN that's\nonly yours.").font(.system(size: 35, weight: .regular, design: .serif))
+            Text("A PIN that's\nonly yours.").font(.system(.largeTitle, design: .serif))
             Text("Choose at least six digits. Use a different PIN from your iPhone passcode.")
                 .font(.subheadline).foregroundStyle(.secondary)
             PINField(title: "Choose PIN", text: $pin)
@@ -50,7 +50,7 @@ struct SetupView: View {
 
     private var recoveryStep: some View {
         VStack(alignment: .leading, spacing: 22) {
-            Text("Your spare way in.").font(.system(size: 35, weight: .regular, design: .serif))
+            Text("Your spare way in.").font(.system(.largeTitle, design: .serif))
             Text("Write this recovery key down and keep it away from your phone. It can replace both your tag and your PIN.")
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(recoveryCode)
@@ -80,7 +80,7 @@ struct SetupView: View {
     private var pairingStep: some View {
         VStack(alignment: .leading, spacing: 22) {
             KeyArtwork(compact: true)
-            Text("Meet your\nphysical key.").font(.system(size: 35, weight: .regular, design: .serif))
+            Text("Meet your\nphysical key.").font(.system(.largeTitle, design: .serif))
             Text("Use a blank, writable NFC sticker. We'll write a random secret to it and verify the result before creating your vault.")
                 .font(.subheadline).foregroundStyle(.secondary)
             InfoRow(symbol: "house", title: "Give it a home", detail: "Inside a drawer or beside your desk. Keep it separate from your iPhone.")
@@ -110,7 +110,7 @@ struct RecoveryView: View {
     var body: some View {
         SheetScaffold(title: "Recover your vault") {
             KeyArtwork(compact: true)
-            Text("A new key.\nYour same space.").font(.system(size: 35, weight: .regular, design: .serif))
+            Text("A new key.\nYour same space.").font(.system(.largeTitle, design: .serif))
             Text("Enter your recovery key, choose a new PIN, and pair a blank tag. Your current files will be encrypted again with a new vault key.")
                 .font(.subheadline).foregroundStyle(.secondary)
             TextField("Recovery key", text: $code, axis: .vertical)
@@ -152,7 +152,7 @@ struct AddKeyView: View {
     var body: some View {
         SheetScaffold(title: "Add a backup key") {
             KeyArtwork(compact: true)
-            Text("A second key.\nJust in case.").font(.system(size: 35, weight: .regular, design: .serif))
+            Text("A second key.\nJust in case.").font(.system(.largeTitle, design: .serif))
             Text(verified ? "Now scan a blank tag. Both keys will open this vault with your existing PIN." :
                 "First, verify your existing PIN and physical key. Then we'll pair a second blank tag.")
                 .font(.subheadline).foregroundStyle(.secondary)

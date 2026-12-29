@@ -10,7 +10,8 @@ struct LatchApp: App {
             RootView()
                 .environmentObject(store)
                 .preferredColorScheme(store.colorScheme)
-                .tint(.primary)
+                .tint(LatchStyle.accent)
+                .foregroundStyle(LatchStyle.ink)
         }
     }
 }

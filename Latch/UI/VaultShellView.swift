@@ -17,6 +17,8 @@ struct VaultShellView: View {
                 .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
                 .tag(2)
         }
+        .toolbarBackground(LatchStyle.background, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
         .onChange(of: selection) { _, _ in store.activity() }
     }
 }
@@ -30,20 +32,21 @@ struct KeysView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     Eyebrow(text: "A physical kind of private")
-                    Text("A real set\nof keys.").font(.system(size: 38, weight: .regular, design: .serif))
+                    Text("A real set\nof keys.").font(.system(.largeTitle, design: .serif))
                     Text("Every key below opens your personal vault with your PIN.")
                         .font(.subheadline).foregroundStyle(.secondary)
                     ForEach(store.header?.keys ?? []) { key in
                         HStack(spacing: 18) {
-                            Image(systemName: "wave.3.right").font(.system(size: 25, weight: .ultraLight))
-                                .frame(width: 62, height: 62).background(LatchStyle.background, in: RoundedRectangle(cornerRadius: 16))
+                            Image(systemName: "wave.3.right").font(.title.weight(.ultraLight)).foregroundStyle(LatchStyle.accent)
+                                .frame(width: 58, height: 62).background(LatchStyle.accentSoft, in: RoundedRectangle(cornerRadius: 16))
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(key.name).font(.subheadline.weight(.medium))
                                 Text("Paired · Tag + PIN").font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "checkmark.circle").font(.system(size: 18, weight: .light))
+                            Image(systemName: "checkmark.circle.fill").font(.body.weight(.light)).foregroundStyle(LatchStyle.accent)
                         }.padding(18).background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 22))
+                            .overlay(RoundedRectangle(cornerRadius: 22).stroke(LatchStyle.line, lineWidth: 1))
                     }
                     PrimaryButton(title: "Add a backup key", symbol: "plus") { addKey = true }.disabled(store.keyCount >= 16)
                     InfoRow(symbol: "house", title: "Keep a spare somewhere safe", detail: "A backup tag is another physical key. Store it away from your primary tag and your iPhone.")

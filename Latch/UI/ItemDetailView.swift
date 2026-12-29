@@ -7,54 +7,81 @@ struct ItemDetailView: View {
     let item: VaultItem
     @EnvironmentObject private var store: VaultStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var data: Data?
+    @State private var image: UIImage?
+    @State private var text: String?
     @State private var error: String?
     @State private var confirmDelete = false
     @State private var export = false
+    @State private var showInfo = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                Eyebrow(text: item.kind.title)
-                Text(item.name).font(.system(size: 30, weight: .regular, design: .serif)).textSelection(.enabled)
-                Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption).foregroundStyle(.secondary)
-                if let data = data {
-                    if let image = UIImage(data: data) {
-                        Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 20))
-                    } else if UTType(item.contentType)?.conforms(to: .pdf) == true {
-                        PrivatePDF(data: data).frame(height: 500).clipShape(RoundedRectangle(cornerRadius: 16))
-                    } else if item.byteCount <= 1_000_000,
-                              item.kind == .note || UTType(item.contentType)?.conforms(to: .text) == true,
-                              let text = String(data: data, encoding: .utf8) {
-                        Text(text).font(.body).lineSpacing(7).textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(22)
-                            .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 20))
-                    } else {
-                        ContentUnavailableView("Stored securely", systemImage: "doc.lock", description: Text("Export a copy to open this file in another app."))
+        GeometryReader { geometry in
+            let inset: CGFloat = geometry.size.width < 380 ? 16 : 24
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            heading(compact: false)
+                            preview.frame(height: max(360, geometry.size.height * 0.7))
+                            FileInformation(item: item)
+                        }.padding(inset)
                     }
-                } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
-                ErrorText(message: error)
-                Label("Visible only while this vault is unlocked.", systemImage: "lock.open")
-                    .font(.caption).foregroundStyle(.secondary)
+                } else if geometry.size.width >= 760 {
+                    HStack(alignment: .top, spacing: 28) {
+                        preview.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 28) {
+                                heading(compact: false)
+                                FileInformation(item: item)
+                            }
+                        }.frame(width: 248)
+                    }.padding(inset)
+                } else {
+                    VStack(alignment: .leading, spacing: 18) {
+                        heading(compact: geometry.size.height < 430)
+                        preview.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }.padding(inset)
+                }
             }
-            .padding(24).frame(maxWidth: 720).frame(maxWidth: .infinity)
+            .frame(maxWidth: 1320, maxHeight: .infinity).frame(maxWidth: .infinity)
         }
         .background(LatchStyle.background)
+        .navigationTitle(item.kind == .note ? "Private note" : "Private file")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("File information", systemImage: "info.circle") { showInfo = true }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("Export a copy", systemImage: "square.and.arrow.up") { export = true }
+                    Button("File information", systemImage: "info.circle") { showInfo = true }
                     Button("Delete from vault", systemImage: "trash", role: .destructive) { confirmDelete = true }
-                } label: { Image(systemName: "ellipsis.circle") }
+                } label: { Image(systemName: "ellipsis") .frame(minWidth: 32, minHeight: 44) }
+                    .accessibilityLabel("File actions")
             }
         }
         .task {
-            do { data = try store.contents(item) }
+            do {
+                let contents = try store.contents(item)
+                data = contents
+                image = UIImage(data: contents)
+                if image == nil, item.byteCount <= 1_000_000,
+                   item.kind == .note || UTType(item.contentType)?.conforms(to: .text) == true {
+                    text = String(data: contents, encoding: .utf8)
+                }
+            }
             catch { self.error = error.localizedDescription }
         }
-        .onDisappear { data = nil }
+        .onDisappear { data = nil; image = nil; text = nil }
+        .alert("Couldn't complete that", isPresented: Binding(get: { error != nil && data != nil }, set: { if !$0 { error = nil } })) {
+            Button("OK", role: .cancel) { error = nil }
+        } message: { Text(error ?? "") }
         .confirmationDialog("Delete this item from your vault?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete item", role: .destructive) {
                 do { try store.delete(item); dismiss() }
@@ -62,6 +89,84 @@ struct ItemDetailView: View {
             }
         } message: { Text("Earlier iCloud snapshots may still contain this item.") }
         .sheet(isPresented: $export) { ExportView(item: item) }
+        .sheet(isPresented: $showInfo) {
+            SheetScaffold(title: "File information") {
+                heading(compact: false)
+                FileInformation(item: item)
+            }.privacyShield()
+        }
+    }
+
+    private func heading(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 4 : 10) {
+            if !compact { Eyebrow(text: item.kind == .note ? "A thought, kept safe" : "Kept just for you") }
+            Text(item.name)
+                .font(.system(compact ? .title3 : .title, design: .serif))
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : (compact ? 1 : 3))
+                .textSelection(.enabled)
+                .accessibilityAddTraits(.isHeader)
+            if !compact {
+                Label(item.createdAt.formatted(date: .abbreviated, time: .omitted), systemImage: item.kind.symbol)
+                    .font(.caption).foregroundStyle(LatchStyle.muted)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var preview: some View {
+        Group {
+            if let data = data {
+                if let image = image {
+                    PrivatePhoto(image: image, name: item.name)
+                } else if UTType(item.contentType)?.conforms(to: .pdf) == true {
+                    PrivatePDF(data: data)
+                } else if let text = text {
+                    PrivateText(text: text)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            Image(systemName: "doc.badge.lock")
+                                .font(.system(size: 52, weight: .ultraLight)).foregroundStyle(LatchStyle.accent)
+                                .padding(28).background(LatchStyle.accentSoft, in: RoundedRectangle(cornerRadius: 28))
+                            Text("Safely tucked away.").font(.system(.title2, design: .serif))
+                            Text("This file doesn't have an in-app preview. Export a copy to open it in a compatible app.")
+                                .font(.subheadline).foregroundStyle(LatchStyle.muted).multilineTextAlignment(.center)
+                            Button("Export a copy", systemImage: "square.and.arrow.up") { export = true }
+                                .buttonStyle(.bordered).controlSize(.large)
+                        }.padding(28).frame(maxWidth: 480).frame(maxWidth: .infinity)
+                    }
+                }
+            } else if let error = error {
+                ScrollView { ErrorText(message: error).padding(24) }
+            } else {
+                ProgressView("Opening your file…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(LatchStyle.card)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(LatchStyle.line, lineWidth: 1))
+    }
+
+    private var actionBar: some View {
+        HStack(spacing: 16) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                Label {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Only in your vault").font(.caption.weight(.semibold))
+                        Text("Encrypted on this iPhone").font(.caption2).foregroundStyle(LatchStyle.muted)
+                    }
+                } icon: { Image(systemName: "lock.shield").foregroundStyle(LatchStyle.accent) }
+                Spacer(minLength: 0)
+            }
+            Button { export = true } label: {
+                Label("Export copy", systemImage: "square.and.arrow.up")
+                    .font(.subheadline.weight(.semibold)).padding(.vertical, 6)
+                    .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
+            }.buttonStyle(.borderedProminent).tint(LatchStyle.button).controlSize(.large)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 12)
+        .frame(maxWidth: 1320).frame(maxWidth: .infinity)
+        .background(LatchStyle.background)
+        .overlay(alignment: .top) { Rectangle().fill(LatchStyle.line).frame(height: 1) }
     }
 }
 
@@ -70,8 +175,10 @@ private struct PrivatePDF: UIViewRepresentable {
     func makeUIView(context: Context) -> PDFView {
         let view = PDFView()
         view.autoScales = true
+        view.displayMode = .singlePageContinuous
+        view.displayDirection = .vertical
         view.document = PDFDocument(data: data)
-        view.backgroundColor = .clear
+        view.backgroundColor = UIColor(LatchStyle.canvas)
         return view
     }
     func updateUIView(_ uiView: PDFView, context: Context) {}
@@ -89,17 +196,20 @@ struct NoteComposerView: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 18) {
                 Eyebrow(text: "Just for you")
-                TextField("Give it a title", text: $title)
-                    .font(.system(size: 30, weight: .regular, design: .serif))
+                TextField("Give it a title", text: $title, axis: .vertical)
+                    .font(.system(.title, design: .serif)).lineLimit(1...3)
                     .onChange(of: title) { _, value in title = String(value.prefix(240)); store.activity() }
-                TextEditor(text: $text).scrollContentBackground(.hidden).font(.body)
+                TextEditor(text: $text).scrollContentBackground(.hidden).font(.body).lineSpacing(6)
                     .onChange(of: text) { _, _ in store.activity() }
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty { Text("A thought worth keeping.").foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5).allowsHitTesting(false) }
                     }
+                    .padding(16).background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 22))
+                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(LatchStyle.line, lineWidth: 1))
                 ErrorText(message: error)
                 Label("Encrypted when you save.", systemImage: "lock").font(.caption).foregroundStyle(.secondary)
-            }.padding(24).background(LatchStyle.background)
+            }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
+                .background(LatchStyle.background)
                 .navigationTitle("New note").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -139,7 +249,7 @@ struct ExportView: View {
     var body: some View {
         SheetScaffold(title: "Export a copy") {
             Image(systemName: "square.and.arrow.up").font(.system(size: 38, weight: .ultraLight)).padding(.vertical, 12)
-            Text("A copy outside\nyour vault.").font(.system(size: 35, weight: .regular, design: .serif))
+            Text("A copy outside\nyour vault.").font(.system(.largeTitle, design: .serif))
             Text("The exported copy won't have Latch protection. Verify your PIN and physical key before choosing where to save it.")
                 .font(.subheadline).foregroundStyle(.secondary)
             PINField(text: $pin)

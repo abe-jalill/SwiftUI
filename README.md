@@ -2,16 +2,16 @@
 
 A native, iPhone-only SwiftUI vault opened with an NFC sticker and a separate PIN. Local storage is the default. Encrypted, versioned iCloud backups are optional.
 
-**Status: initial development build.** The source and Xcode project are ready for native build validation. This Windows workspace has no Swift compiler, Apple SDK, connected iPhone, or attached Cloud SwiftUI preview computer. Do not interpret source checks as an iOS build, device test, or security certification. Use test files until the device checklist and security review are complete.
+**Status: development build.** The native app, all 16 XCTest cases, and the unsigned simulator configuration passed [macOS CI](https://github.com/abe-jalill/SwiftUI/actions/runs/52434879060). UI updates must also pass the workflow on their own commit. This Windows workspace has no Apple SDK or connected iPhone. Use test files until the device checklist and security review are complete.
 
 ## Included
 
 - Native SwiftUI `TabView`: Vault, Keys, Settings; native toggles, pickers, forms, sheets, navigation, and file export.
 - Native layered glass folder cards, with material fronts, paper stacks, opening animation, and direct links to real vault items. The visual reference was supplied from [Glassmorphism Folder Cards by @kedhareswer](https://21st.dev/@kedhareswer/components/glass-folder-cards); no React runtime is used.
-- Black, white, and system appearance, Dynamic Type, accessibility labels, and scrollable layouts.
+- Warm white surfaces with deep burnt-orange accents, a complementary dark theme, and system appearance. Adaptive grids, large-text layouts, native controls, and reduced-motion support.
 - Setup: six-or-more-digit PIN, generated case-sensitive recovery key with full re-entry confirmation, blank tag pairing, and read-back verification.
 - A single local vault containing photos, UTF-8 notes, and files. Import from Photos/Files, or capture a photo directly into the vault.
-- In-memory image, text, and PDF preview. Export requires fresh PIN + tag authentication and explicitly creates an unprotected copy outside the vault.
+- A dedicated private reader: pinch/double-tap/button photo zoom, a scrolling PDF canvas, selectable notes with adjustable reading size, and file metadata. Compact, landscape, wide-window, and accessibility layouts use the available space. Export requires fresh PIN + tag authentication and explicitly creates an unprotected copy outside the vault.
 - Multiple independent NFC keys for the same vault, up to 16. Each has its own random secret and key envelope.
 - Recovery replaces all current tags, accepts a new PIN, rotates the random data key, and re-encrypts current items.
 - Immediate or custom background locking; a separate idle timeout. App-switcher privacy cover, including sensitive sheets. Session checks reject stale imports and authentication results after locking.

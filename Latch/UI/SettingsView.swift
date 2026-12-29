@@ -11,7 +11,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     HStack(spacing: 15) {
-                        Image(systemName: "lock.shield").font(.system(size: 30, weight: .ultraLight))
+                        Image(systemName: "lock.shield").font(.largeTitle.weight(.ultraLight)).foregroundStyle(LatchStyle.accent)
                         VStack(alignment: .leading, spacing: 5) {
                             Text("Your personal vault").font(.headline)
                             Text("\(store.keyCount) \(store.keyCount == 1 ? "physical key" : "physical keys") · Tag + PIN")
@@ -71,6 +71,8 @@ struct SettingsView: View {
                     Text("This starter build supports one vault, files up to 20 MB, and 50 MB total. Ordinary NFC tags can be copied. Use test files until real-device and security validation are complete.")
                 }
             }
+            .scrollContentBackground(.hidden).background(LatchStyle.background)
+            .listRowBackground(LatchStyle.card)
             .navigationTitle("Your settings").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if !embedded { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -81,7 +83,7 @@ struct SettingsView: View {
     }
 
     private func settingRow(_ title: String, value: String) -> some View {
-        HStack { Text(title); Spacer(); Text(value).foregroundStyle(.secondary) }
+        LabeledContent(title, value: value)
     }
 
     private func duration(_ value: Double) -> String {
@@ -137,6 +139,8 @@ struct LockDelayView: View {
                 if let error = error { Text(error).font(.caption).foregroundStyle(.red) }
                 Text("Current duration: \(Int(selection.wrappedValue)) seconds").font(.caption).foregroundStyle(.secondary)
             }
-        }.navigationTitle(background ? "After leaving" : "When inactive").navigationBarTitleDisplayMode(.inline)
+        }
+        .scrollContentBackground(.hidden).background(LatchStyle.background)
+        .navigationTitle(background ? "After leaving" : "When inactive").navigationBarTitleDisplayMode(.inline)
     }
 }
