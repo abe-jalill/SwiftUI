@@ -361,8 +361,15 @@ final class DiskVault {
     }
 
     private func write(_ data: Data, to url: URL) throws {
-        try data.write(to: url, options: [.atomic, .completeFileProtection])
-        try excludeFromBackup(url)
+        // Apply fallible metadata before committing. Throwing after a catalog commit
+        // could make a caller remove a blob that the catalog already references.
+        let pending = url.deletingLastPathComponent().appendingPathComponent(".\(UUID()).pending")
+        defer { try? files.removeItem(at: pending) }
+        try data.write(to: pending, options: [.completeFileProtection])
+        try excludeFromBackup(pending)
+        if files.fileExists(atPath: url.path) {
+            _ = try files.replaceItemAt(url, withItemAt: pending, backupItemName: nil, options: [.usingNewMetadataOnly])
+        } else { try files.moveItem(at: pending, to: url) }
     }
 
     private func excludeFromBackup(_ url: URL) throws {

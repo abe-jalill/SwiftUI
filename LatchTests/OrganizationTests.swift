@@ -215,4 +215,15 @@ final class OrganizationTests: XCTestCase {
         try disk.restoreFromTrash([original.id], key: key)
         XCTAssertEqual(try disk.loadCatalog(key: key).folders.first { $0.id == original.id }?.name, "Personal (2)")
     }
+
+    func testFailedCatalogCommitKeepsOriginalNoteAndRemovesStagedBlob() throws {
+        let original = try item("Original", text: "Keep this", kind: .note)
+        // Objects remain writable, but a catalog staging file cannot be created.
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: disk.root.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: disk.root.path) }
+        XCTAssertThrowsError(try disk.updateNote(original.id, title: "Changed", text: "Replacement", key: key))
+        XCTAssertEqual(try disk.read(original, key: key), Data("Keep this".utf8))
+        XCTAssertEqual(try disk.loadCatalog(key: key).items.first?.name, "Original")
+        XCTAssertEqual(try disk.snapshot().objects.count, 1)
+    }
 }

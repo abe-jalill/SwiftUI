@@ -20,12 +20,13 @@ struct VaultBrowserView: View {
 
     private enum Sort: String, CaseIterable { case modified = "Last modified", newest = "Newest first", name = "Name A–Z", size = "Largest first" }
     private enum BrowserSheet: Identifiable {
-        case add(UUID?), newFolder(UUID?), renameItem(VaultItem), renameFolder(VaultFolder), move(Set<UUID>), export(VaultItem), folderInfo(VaultFolder)
+        case add(UUID?), newFolder(UUID?), renameItem(VaultItem), renameFolder(VaultFolder), move(Set<UUID>), export(VaultItem), share(VaultItem), folderInfo(VaultFolder)
         var id: String {
             switch self {
             case .add: return "add"; case .newFolder: return "folder"; case .renameItem(let item): return "rename-\(item.id)"
             case .renameFolder(let folder): return "rename-\(folder.id)"; case .move: return "move"; case .export(let item): return "export-\(item.id)"
             case .folderInfo(let folder): return "info-\(folder.id)"
+            case .share(let item): return "share-\(item.id)"
             }
         }
     }
@@ -248,6 +249,7 @@ struct VaultBrowserView: View {
             Button(item.isStarred ? "Remove star" : "Add to Starred", systemImage: "star") { perform("Updated Starred.") { try store.setStarred([item.id], value: !item.isStarred) } }
             Button("Make a copy", systemImage: "doc.on.doc") { perform("Copy saved in the same folder.") { try store.duplicate(item.id) } }
             Button("Export a copy", systemImage: "square.and.arrow.up") { sheet = .export(item) }
+            Button("Share a copy", systemImage: "paperplane") { sheet = .share(item) }
             Button("Move to Trash", systemImage: "trash", role: .destructive) { requestDelete([item.id]) }
         }
     }
@@ -311,6 +313,7 @@ struct VaultBrowserView: View {
         case .renameItem(let item): RenameItemView(item: item)
         case .renameFolder(let folder): FolderNameView(parentID: folder.parentID, folder: folder)
         case .export(let item): ExportView(item: item)
+        case .share(let item): ExportView(item: item, sharing: true)
         case .folderInfo(let folder): FolderInformationView(folder: folder)
         case .move(let ids):
             DestinationPicker(title: "Move to folder", actionTitle: "Move here", initialFolderID: location.folderID, excludedIDs: excludedDestinations(ids)) {

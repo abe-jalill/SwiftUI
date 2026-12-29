@@ -15,6 +15,7 @@ struct ItemDetailView: View {
     @State private var error: String?
     @State private var confirmDelete = false
     @State private var export = false
+    @State private var shareCopy = false
     @State private var showInfo = false
     @State private var editNote = false
     @State private var rename = false
@@ -74,6 +75,7 @@ struct ItemDetailView: View {
                         do { try store.duplicate(item.id) } catch { self.error = error.localizedDescription }
                     }
                     Button("Export a copy", systemImage: "square.and.arrow.up") { export = true }
+                    Button("Share a copy", systemImage: "paperplane") { shareCopy = true }
                     Button("File information", systemImage: "info.circle") { showInfo = true }
                     Button("Move to Trash", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } label: { Image(systemName: "ellipsis").frame(minWidth: 32, minHeight: 44) }
@@ -103,6 +105,7 @@ struct ItemDetailView: View {
             }
         } message: { Text("You can restore it from Trash. It stays encrypted and still counts toward storage.") }
         .sheet(isPresented: $export) { ExportView(item: item) }
+        .sheet(isPresented: $shareCopy) { ExportView(item: item, sharing: true) }
         .sheet(isPresented: $editNote) { NoteComposerView(item: item) }
         .sheet(isPresented: $rename) { RenameItemView(item: item) }
         .sheet(isPresented: $move) {
@@ -290,35 +293,44 @@ struct VaultFileDocument: FileDocument {
 
 struct ExportView: View {
     let item: VaultItem
+    var sharing = false
     @EnvironmentObject private var store: VaultStore
     @Environment(\.dismiss) private var dismiss
     @State private var pin = ""
     @State private var error: String?
     @State private var document: VaultFileDocument?
     @State private var exporter = false
+    @State private var shareSheet = false
 
     var body: some View {
-        SheetScaffold(title: "Export a copy") {
+        SheetScaffold(title: sharing ? "Share a copy" : "Export a copy") {
             Image(systemName: "square.and.arrow.up").font(.system(size: 38, weight: .ultraLight)).padding(.vertical, 12)
             Text("A copy outside\nyour vault.").font(.system(.largeTitle, design: .serif))
-            Text("The exported copy won't have Latch protection. Verify your PIN and physical key before choosing where to save it.")
+            Text(sharing ? "The shared copy won't have Latch protection. Verify your PIN and physical key before choosing an app or recipient." :
+                "The exported copy won't have Latch protection. Verify your PIN and physical key before choosing where to save it.")
                 .font(.subheadline).foregroundStyle(.secondary)
             PINField(text: $pin)
             ErrorText(message: error)
-            PrimaryButton(title: "Verify and choose location", symbol: "wave.3.right", busy: store.isBusy) {
+            PrimaryButton(title: sharing ? "Verify and share" : "Verify and choose location", symbol: "wave.3.right", busy: store.isBusy) {
                 Task {
                     do {
                         try await store.authorize(pin: pin)
                         try store.requireRecentAuthorization()
                         document = VaultFileDocument(data: try store.contents(item))
                         pin = ""
-                        exporter = true
+                        if sharing { shareSheet = true } else { exporter = true }
                     } catch { self.error = error.localizedDescription; pin = "" }
                 }
             }.disabled(pin.count < 6)
         }
         .privacyShield()
         .interactiveDismissDisabled(store.isBusy)
+        .sheet(isPresented: $shareSheet, onDismiss: { document = nil; dismiss() }) {
+            if let document = document {
+                ShareCopySheet(data: document.data, name: item.kind == .note ? item.name + ".txt" : item.name,
+                               contentType: item.contentType) { shareSheet = false }.privacyShield()
+            }
+        }
         .fileExporter(isPresented: $exporter, document: document,
                       contentType: UTType(item.contentType) ?? .data,
                       defaultFilename: item.kind == .note ? item.name + ".txt" : item.name) { result in
@@ -330,6 +342,32 @@ struct ExportView: View {
         }
         .onDisappear { pin = ""; document = nil }
     }
+}
+
+/// Provides the authorized copy in memory; Latch doesn't create a plaintext sharing cache.
+private struct ShareCopySheet: UIViewControllerRepresentable {
+    let data: Data
+    let name: String
+    let contentType: String
+    let completed: @MainActor () -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let provider = NSItemProvider()
+        provider.suggestedName = name
+        let payload = data
+        let filename = name
+        let finish = completed
+        provider.registerDataRepresentation(forTypeIdentifier: UTType(contentType)?.identifier ?? UTType.data.identifier, visibility: .all) { completion in
+            completion(payload, nil)
+            return nil
+        }
+        let configuration = UIActivityItemsConfiguration(itemProviders: [provider])
+        configuration.metadataProvider = { key in key == .title ? filename : nil }
+        let controller = UIActivityViewController(activityItemsConfiguration: configuration)
+        controller.completionWithItemsHandler = { _, _, _, _ in Task { @MainActor in finish() } }
+        return controller
+    }
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 struct VaultCamera: UIViewControllerRepresentable {
