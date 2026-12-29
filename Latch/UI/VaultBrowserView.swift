@@ -105,6 +105,8 @@ struct VaultBrowserView: View {
         .background(LatchStyle.background)
         .navigationTitle(selecting ? "\(selection.count) selected" : title).navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .toolbar(.visible, for: .tabBar)
+        .onScrollPhaseChange { _, phase in if phase != .idle { store.activity() } }
         .searchable(text: $search, prompt: location == .root ? "Search your vault" : "Search \(title)")
         .onChange(of: search) { _, _ in store.activity(); selection.removeAll() }
         .toolbar { toolbar }
@@ -150,16 +152,16 @@ struct VaultBrowserView: View {
         }.buttonStyle(.plain).foregroundStyle(LatchStyle.accent)
     }
     private var filters: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) { filter("All", value: nil); ForEach(ItemKind.allCases, id: \.self) { filter($0.title, value: $0) } }
-        }
+        Group {
+            if dynamicTypeSize.isAccessibilitySize { typePicker.pickerStyle(.menu) }
+            else { typePicker.pickerStyle(.segmented) }
+        }.onChange(of: kind) { _, _ in selection.removeAll(); store.activity() }
     }
-    private func filter(_ title: String, value: ItemKind?) -> some View {
-        Button { kind = value; selection.removeAll() } label: {
-            Text(title).font(.subheadline.weight(.medium)).padding(.horizontal, 18).padding(.vertical, 12)
-                .foregroundStyle(kind == value ? Color.white : LatchStyle.muted)
-                .background(kind == value ? LatchStyle.button : LatchStyle.canvas, in: Capsule())
-        }.accessibilityAddTraits(kind == value ? .isSelected : [])
+    private var typePicker: some View {
+        Picker("File type", selection: $kind) {
+            Text("All").tag(Optional<ItemKind>.none)
+            ForEach(ItemKind.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+        }.accessibilityIdentifier("browser.typePicker")
     }
     private var folderSection: some View {
         VStack(alignment: .leading, spacing: 14) {

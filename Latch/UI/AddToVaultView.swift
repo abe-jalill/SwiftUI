@@ -62,6 +62,7 @@ struct AddToVaultView: View {
                     else { Button("Close") { dismiss() } }
                 }
             }
+            .keyboardDismissToolbar()
         }
         .privacyShield().interactiveDismissDisabled(stage == .importing)
         .onAppear { if expectedSession == nil { destination = initialFolderID; expectedSession = store.sessionID } }
@@ -126,7 +127,7 @@ struct AddToVaultView: View {
             }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
                 .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 22))
                 .overlay(RoundedRectangle(cornerRadius: 22).stroke(LatchStyle.line, lineWidth: 1))
-        }.buttonStyle(.plain)
+        }.buttonStyle(.plain).accessibilityLabel(title).accessibilityHint(detail)
     }
 
     private var review: some View {
@@ -136,6 +137,7 @@ struct AddToVaultView: View {
                 .font(.system(.title, design: .serif))
             if count == 1 {
                 TextField(source == .note ? "Note title" : "File name", text: $name, axis: .vertical)
+                    .accessibilityIdentifier("import.name")
                     .font(.title3).textFieldStyle(.roundedBorder)
             } else {
                 Label("\(count) \(source == .photos ? "pictures" : "files") selected", systemImage: source == .photos ? "photo.stack" : "doc.on.doc")
@@ -149,11 +151,12 @@ struct AddToVaultView: View {
                     .frame(minHeight: 180).padding(12).background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 18))
                     .overlay(RoundedRectangle(cornerRadius: 18).stroke(LatchStyle.line, lineWidth: 1))
                     .accessibilityLabel("Note text")
+                    .accessibilityIdentifier("import.noteBody")
             }
             if source == .camera, let cameraData = cameraData, let image = UIImage(data: cameraData) {
                 Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 220).clipShape(RoundedRectangle(cornerRadius: 18))
             }
-            DestinationRow(path: store.folderPath(destination)) { chooseDestination = true }
+            DestinationRow(path: store.folderPath(destination)) { chooseDestination = true }.accessibilityIdentifier("import.destination")
             Text("You can open a folder or create a new one in the folder picker. Matching filenames get a number; existing files are kept.")
                 .font(.caption).foregroundStyle(LatchStyle.muted)
             PrimaryButton(title: count == 1 ? "Save to vault" : "Save \(count) items", symbol: "arrow.down.to.line") { start() }

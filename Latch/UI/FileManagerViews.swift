@@ -22,6 +22,7 @@ struct FolderNameView: View {
             Text(folder == nil ? "A place of its own." : "Give it a new name.").font(.system(.title, design: .serif))
             Text(store.folderPath(folder?.parentID ?? parentID)).font(.caption).foregroundStyle(LatchStyle.muted)
             TextField("Folder name", text: $name).textInputAutocapitalization(.sentences)
+                .accessibilityIdentifier("folder.name")
                 .textFieldStyle(.roundedBorder).focused($focused).onSubmit(save)
             ErrorText(message: error)
             PrimaryButton(title: folder == nil ? "Create folder" : "Save name", symbol: "checkmark", action: save)

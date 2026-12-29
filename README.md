@@ -2,11 +2,11 @@
 
 A native, iPhone-only SwiftUI vault opened with an NFC sticker and a separate PIN. Local storage is the default. Encrypted, versioned iCloud backups are optional.
 
-**Status: development build.** The file-manager implementation is pushed at source commit `9f0f45a`; its final [macOS build and 33-test run](https://github.com/abe-jalill/SwiftUI/actions/runs/52557485701) is pending. Source syntax and project checks pass. The earlier SwiftUI redesign passed its native build and 16 tests; that result does not validate these new changes. Visual checks and real-device tests remain on the [acceptance checklist](docs/DEVICE_TESTING.md). Use test files until validation and security review are complete.
+**Status: native iPhone app, version 0.2.0.** Debug and Release use the same persistent app and onboarding. There is no separate sample-data configuration or fixed demo PIN. The build uses the current Apple SDK and requires iOS 26 or later. Native storage and UI interaction checks run in [GitHub Actions](https://github.com/abe-jalill/SwiftUI/actions). Device NFC/CloudKit/signing checks remain on the acceptance checklist.
 
 ## Included
 
-- Native SwiftUI `TabView`: Vault, Keys, Settings; native toggles, pickers, forms, sheets, navigation, and file export.
+- Native SwiftUI typed `Tab`/`TabView`, persistent visible tab bar, system Liquid Glass buttons, and native segmented/menu/inline `Picker` controls: Vault, Keys, Settings; native toggles, pickers, forms, sheets, navigation, and file export.
 - Native layered glass folder cards, with material fronts, paper stacks, opening animation, and direct links to real vault items. The visual reference was supplied from [Glassmorphism Folder Cards by @kedhareswer](https://21st.dev/@kedhareswer/components/glass-folder-cards); no React runtime is used.
 - Warm white surfaces with deep burnt-orange accents, a complementary dark theme, and system appearance. Adaptive grids, large-text layouts, native controls, and reduced-motion support.
 - Setup: six-or-more-digit PIN, generated case-sensitive recovery key with full re-entry confirmation, blank tag pairing, and read-back verification.
@@ -26,7 +26,7 @@ This build supports **one vault, 1,000 items, 500 folders, 32 folder levels, 20 
 
 ## Open and configure
 
-1. On a Mac with a compatible Xcode and iOS SDK, open `Latch.xcodeproj`. The minimum deployment target is iOS 17.
+1. On a Mac with a compatible Xcode and iOS SDK, open `Latch.xcodeproj`. The minimum deployment target is iOS 26; use the current Xcode SDK.
 2. Select the **Latch** app target. Under Signing & Capabilities choose your Apple Developer team and change `com.yourcompany.Latch` to your own unique bundle identifier, for example `com.yourname.Latch`.
 3. Confirm **Near Field Communication Tag Reading** is enabled. Its reader format is NDEF. Provisioning a real NFC build requires the Apple Developer Program.
 4. For optional iCloud backup, enable **iCloud → CloudKit**, create/select `iCloud.<your bundle identifier>`, and confirm the app build setting `CLOUDKIT_CONTAINER_IDENTIFIER` matches it. Its default value follows `PRODUCT_BUNDLE_IDENTIFIER`.
@@ -35,17 +35,17 @@ This build supports **one vault, 1,000 items, 500 folders, 32 folder levels, 20 
 
 No credentials or developer team identifiers are committed. The app intentionally refuses to treat the placeholder CloudKit container as a working backup service.
 
-## Preview the SwiftUI interface from Windows
+## Build the app from Windows
 
-Connect this repository to Codemagic and select **Latch - SwiftUI simulator preview**. The root `codemagic.yaml` builds a separate unsigned `Preview` configuration with sample files and simulated scans. It produces a native simulator `.app` plus a ZIP, suitable for Codemagic App Preview or your existing iOS simulator-preview service. No Apple Developer account is required for this simulator build.
+Connect this repository to Codemagic and select **Latch - iPhone app** (`ios-app`). It uses `xcode: latest` and builds the actual Release app. The Simulator artifact is `Latch-Simulator.zip`, containing `Latch.app`. Use an iOS 26-or-newer Simulator; an iOS 16/17/18 host cannot run this build.
 
-The demo PIN is **123456**. Preview mode is compiled only for the `Preview` configuration **and** the Simulator. The normal Debug/Release app still requires real NFC credentials. See [Codemagic setup](docs/CODEMAGIC.md).
+Create your own PIN and recovery key on first launch. Files and settings persist across app launches. The Simulator uses a persistent virtual NFC adapter because it has no physical NFC hardware; select virtual keys in Settings. Device binaries compile real Core NFC and protected Keychain counters. There is no device NFC bypass.
 
-The included GitHub Actions workflow compiles the normal app, runs XCTest, and then compiles the UI preview on macOS. A green completed run is required before claiming native build verification.
+The `native-tests` workflow runs storage tests and an XCUITest that creates a vault, switches all three native tabs, operates the native segmented selector, creates a folder/note, checks that tabs work inside the reader, and verifies the note after relaunch. Screenshots and test results are retained. See [Codemagic setup](docs/CODEMAGIC.md).
 
 ## Test NFC on a real iPhone
 
-NFC requires an installed app on an NFC-capable iPhone running iOS 17 or later. A browser preview or Simulator cannot test a physical tag.
+NFC requires an installed app on an NFC-capable iPhone running iOS 26 or later. A browser preview or Simulator cannot test a physical tag.
 
 **Directly from Xcode:** connect and trust the iPhone, enable Developer Mode if prompted, select it as the run destination, and choose Product → Run. This is the shortest development loop. It requires access to a Mac with Xcode and appropriate signing.
 

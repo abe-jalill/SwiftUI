@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def verify():
     project = (ROOT / "Latch.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
-    sources = list((ROOT / "Latch").rglob("*.swift")) + list((ROOT / "LatchTests").rglob("*.swift"))
+    sources = list((ROOT / "Latch").rglob("*.swift")) + list((ROOT / "LatchTests").rglob("*.swift")) + list((ROOT / "LatchUITests").rglob("*.swift"))
     assert sources, "No Swift sources"
     for source in sources:
         path = source.relative_to(ROOT).as_posix()
@@ -37,7 +37,7 @@ def verify():
     assert entitlements["com.apple.developer.nfc.readersession.formats"] == ["NDEF"]
     assert entitlements["com.apple.developer.icloud-services"] == ["CloudKit"]
     scheme = ET.parse(ROOT / "Latch.xcodeproj/xcshareddata/xcschemes/Latch.xcscheme")
-    assert len(scheme.findall(".//TestableReference")) == 1
+    assert len(scheme.findall(".//TestableReference")) == 2
     for ref in scheme.findall(".//BuildableReference"):
         assert ref.attrib["BlueprintIdentifier"] in references
     ET.parse(ROOT / "Latch.xcodeproj/project.xcworkspace/contents.xcworkspacedata")

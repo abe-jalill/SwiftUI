@@ -22,17 +22,7 @@ struct RootView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(LatchStyle.background)
-        #if LATCH_UI_PREVIEW && targetEnvironment(simulator)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Text("UI PREVIEW · SAMPLE FILES · PIN 123456")
-                .font(.system(size: 9, weight: .medium)).tracking(0.8)
-                .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 7)
-                .background(LatchStyle.background)
-        }
-        #endif
         .privacyShield()
-        .simultaneousGesture(TapGesture().onEnded { store.activity() })
-        .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in store.activity() })
         .onChange(of: scenePhase) { _, phase in store.sceneChanged(phase) }
         .onReceive(timer) { _ in store.checkIdle() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in store.lock() }
@@ -121,6 +111,7 @@ struct LockedView: View {
     @State private var recovery = false
 
     var body: some View {
+        NavigationStack {
         ScrollView {
             VStack(spacing: 25) {
                 Text("latch").font(.system(.largeTitle, design: .serif)).padding(.top, 24)
@@ -130,10 +121,6 @@ struct LockedView: View {
                 Text("Enter your PIN, then tap your physical key.")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 PINField(text: $pin).padding(.top, 10)
-                #if LATCH_UI_PREVIEW && targetEnvironment(simulator)
-                Text("Demo PIN: 123456. Physical key scans are simulated.")
-                    .font(.caption).foregroundStyle(.secondary)
-                #endif
                 ErrorText(message: error)
                 PrimaryButton(title: "Tap key to unlock", symbol: "wave.3.right", busy: store.isBusy) {
                     Task {
@@ -151,6 +138,9 @@ struct LockedView: View {
             .padding(28).frame(maxWidth: 500).frame(maxWidth: .infinity)
         }
         .sheet(isPresented: $recovery) { RecoveryView() }
+        .toolbar(.hidden, for: .navigationBar)
+        .keyboardDismissToolbar()
         .onDisappear { pin = "" }
+        }
     }
 }

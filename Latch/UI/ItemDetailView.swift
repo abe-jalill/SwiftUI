@@ -57,7 +57,7 @@ struct ItemDetailView: View {
         .navigationTitle(item.kind == .note ? "Private note" : "Private file")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(.visible, for: .tabBar)
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -251,6 +251,7 @@ struct NoteComposerView: View {
             }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
                 .background(LatchStyle.background)
                 .navigationTitle(item == nil ? "New note" : "Edit note").navigationBarTitleDisplayMode(.inline)
+                .keyboardDismissToolbar()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {

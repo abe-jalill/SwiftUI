@@ -5,6 +5,9 @@ struct SettingsView: View {
     @EnvironmentObject private var store: VaultStore
     @Environment(\.dismiss) private var dismiss
     @State private var addKey = false
+    #if targetEnvironment(simulator)
+    @State private var simulatorKey = ""
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -60,11 +63,20 @@ struct SettingsView: View {
                 Section("Appearance") {
                     Picker("Theme", selection: $store.preferences.appearance) {
                         ForEach(AppAppearance.allCases) { value in Text(value.label).tag(value.rawValue) }
-                    }
+                    }.pickerStyle(.menu).accessibilityIdentifier("settings.themePicker")
                 }.listRowBackground(LatchStyle.card)
+                #if targetEnvironment(simulator)
+                Section {
+                    Picker("Selected NFC key", selection: $simulatorKey) {
+                        ForEach(store.header?.keys ?? []) { key in Text(key.name).tag(key.id.uuidString) }
+                    }.pickerStyle(.menu)
+                } header: { Text("Simulator hardware") } footer: {
+                    Text("NFC is simulated on Simulator. Vault files, PIN checks, recovery and app functions use the normal persistent implementation. An iPhone uses real NFC.")
+                }.listRowBackground(LatchStyle.card)
+                #endif
                 Section {
                     LabeledContent("Storage used", value: ByteCountFormatter.string(fromByteCount: Int64(store.usedBytes), countStyle: .file))
-                    LabeledContent("Build", value: "0.1 · Development")
+                    LabeledContent("Build", value: "\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "2"))")
                     Text("Imports leave the originals in Photos or Files. Private camera shots are saved directly to the vault. Exported copies are outside Latch protection.")
                         .font(.caption).foregroundStyle(.secondary)
                 } header: { Text("On this iPhone") } footer: {
@@ -72,11 +84,21 @@ struct SettingsView: View {
                 }.listRowBackground(LatchStyle.card)
             }
             .scrollContentBackground(.hidden).background(LatchStyle.background)
+            .toggleStyle(.switch)
             .navigationTitle("Your settings").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if !embedded { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             }
             .sheet(isPresented: $addKey) { AddKeyView() }
+            .onChange(of: store.preferences.appearance) { _, _ in store.activity() }
+            #if targetEnvironment(simulator)
+            .onAppear { simulatorKey = SimulatorHardware.selectedID?.uuidString ?? store.header?.keys.first?.id.uuidString ?? "" }
+            .onChange(of: simulatorKey) { _, value in
+                guard let id = UUID(uuidString: value) else { return }
+                do { try SimulatorHardware.select(id); store.activity() }
+                catch { store.errorMessage = error.localizedDescription }
+            }
+            #endif
         }
         .privacyShield()
     }
@@ -104,22 +126,17 @@ struct LockDelayView: View {
             store.activity()
         })
     }
+    private var presets: [Double] { background ? [0, 5, 30, 300] : [60, 300, 900] }
 
     var body: some View {
         Form {
             Section {
-                ForEach(background ? [0.0, 5, 30, 300] : [60.0, 300, 900], id: \.self) { value in
-                    Button {
-                        selection.wrappedValue = value
-                        custom = ""
-                    } label: {
-                        HStack {
-                            Text(value == 0 ? "Instant" : (value >= 60 ? "\(Int(value / 60)) minutes" : "\(Int(value)) seconds"))
-                            Spacer()
-                            if selection.wrappedValue == value { Image(systemName: "checkmark") }
-                        }
+                Picker("Lock delay", selection: selection) {
+                    ForEach(presets, id: \.self) { value in
+                        Text(value == 0 ? "Instant" : (value >= 60 ? "\(Int(value / 60)) minutes" : "\(Int(value)) seconds")).tag(value)
                     }
-                }
+                    if !presets.contains(selection.wrappedValue) { Text("Custom: \(Int(selection.wrappedValue)) seconds").tag(selection.wrappedValue) }
+                }.pickerStyle(.inline)
             } footer: {
                 Text(background ? "Instant is the most private choice. A grace period lets you return without another PIN and tap; the vault key stays in memory during that period. Contents are hidden immediately." :
                     "The vault locks after this much time without interaction while you're using it.")

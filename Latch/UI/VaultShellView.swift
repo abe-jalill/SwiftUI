@@ -3,22 +3,17 @@ import SwiftUI
 /// Uses the platform tab bar, including the user's system accessibility and interaction settings.
 struct VaultShellView: View {
     @EnvironmentObject private var store: VaultStore
-    @State private var selection = 0
+    private enum AppTab: Hashable { case vault, keys, settings }
+    @State private var selection = AppTab.vault
 
     var body: some View {
         TabView(selection: $selection) {
-            VaultHomeView()
-                .tabItem { Label("Vault", systemImage: "square.grid.2x2") }
-                .tag(0)
-            KeysView()
-                .tabItem { Label("Keys", systemImage: "key.horizontal") }
-                .tag(1)
-            SettingsView(embedded: true)
-                .tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
-                .tag(2)
+            Tab("Vault", systemImage: "square.grid.2x2", value: AppTab.vault) { VaultHomeView() }
+            Tab("Keys", systemImage: "key.horizontal", value: AppTab.keys) { KeysView() }
+            Tab("Settings", systemImage: "slider.horizontal.3", value: AppTab.settings) { SettingsView(embedded: true) }
         }
-        .toolbarBackground(LatchStyle.background, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
+        .tabBarMinimizeBehavior(.never)
+        .toolbar(.visible, for: .tabBar)
         .onChange(of: selection) { _, _ in store.activity() }
     }
 }

@@ -23,7 +23,11 @@ final class VaultStore: ObservableObject {
     private var disk: DiskVault?
     private let reader = NFCKeyReader()
     let cloud = CloudBackup()
+    #if targetEnvironment(simulator)
+    private let limiter = AttemptLimiter(storage: SimulatorAttemptCounterStorage())
+    #else
     private let limiter = AttemptLimiter()
+    #endif
     private var master: SymmetricKey?
     private var backgroundedAt: TimeInterval?
     private var lastActivity = ProcessInfo.processInfo.systemUptime
@@ -43,18 +47,6 @@ final class VaultStore: ObservableObject {
 
     init() {
         preferences = VaultPreferences.load()
-        #if LATCH_UI_PREVIEW && targetEnvironment(simulator)
-        preferences.cloudBackup = false
-        preferences.lockDelay = 0
-        preferences.idleDelay = 900
-        do {
-            let preview = try UIPreviewSupport.makeVault()
-            disk = preview.disk
-            try setUnlocked(preview.key)
-        } catch {
-            startupError = "The sample vault couldn't be prepared: \(error.localizedDescription)"
-        }
-        #else
         do {
             let disk = try DiskVault()
             self.disk = disk
@@ -63,7 +55,6 @@ final class VaultStore: ObservableObject {
             disk = nil
             startupError = "Your vault couldn't be read. No files have been overwritten. \(error.localizedDescription)"
         }
-        #endif
     }
 
     private func repository() throws -> DiskVault {
@@ -119,23 +110,17 @@ final class VaultStore: ObservableObject {
     private func credentials(pin: String) async throws -> SymmetricKey {
         try VaultCrypto.validatePIN(pin)
         let header = try repository().header()
-        #if !LATCH_UI_PREVIEW || !targetEnvironment(simulator)
         try limiter.check(header.id)
-        #endif
         let tag = try await reader.read()
         guard header.keys.contains(where: { $0.id == tag.id }) else { throw LatchError.invalidCredentials }
         do {
             let key = try await Task.detached(priority: .userInitiated) {
                 try VaultCrypto.unlock(header: header, tag: tag, pin: pin)
             }.value
-            #if !LATCH_UI_PREVIEW || !targetEnvironment(simulator)
             try limiter.reset(header.id)
-            #endif
             return key
         } catch {
-            #if !LATCH_UI_PREVIEW || !targetEnvironment(simulator)
             try limiter.failed(header.id)
-            #endif
             throw error
         }
     }
@@ -309,14 +294,10 @@ final class VaultStore: ObservableObject {
         try VaultCrypto.validatePIN(pin)
         let disk = try repository()
         let header = try disk.header()
-        #if !LATCH_UI_PREVIEW || !targetEnvironment(simulator)
         try limiter.check(header.id)
-        #endif
         do { _ = try disk.loadCatalog(key: VaultCrypto.recover(header: header, code: code)) }
         catch {
-            #if !LATCH_UI_PREVIEW || !targetEnvironment(simulator)
             try limiter.failed(header.id)
-            #endif
             throw error
         }
         let tag = try TagKey.generate()

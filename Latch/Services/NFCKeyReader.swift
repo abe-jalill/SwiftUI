@@ -9,18 +9,16 @@ final class NFCKeyReader: NSObject, NFCNDEFReaderSessionDelegate {
     private var continuation: CheckedContinuation<TagKey, Error>?
 
     func read() async throws -> TagKey {
-        #if LATCH_UI_PREVIEW && targetEnvironment(simulator)
-        try await Task.sleep(nanoseconds: 250_000_000)
-        return UIPreviewSupport.scannedKey
+        #if targetEnvironment(simulator)
+        return try SimulatorHardware.readSelectedKey()
         #else
         return try await begin(.read)
         #endif
     }
 
     func write(_ key: TagKey) async throws {
-        #if LATCH_UI_PREVIEW && targetEnvironment(simulator)
-        try await Task.sleep(nanoseconds: 250_000_000)
-        UIPreviewSupport.scannedKey = key
+        #if targetEnvironment(simulator)
+        try SimulatorHardware.writeKey(key)
         #else
         _ = try await begin(.write(key))
         #endif

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 /// The image stays in memory for this unlocked detail screen; no preview files are written.
 struct PrivatePhoto: View {
+    @EnvironmentObject private var store: VaultStore
     let image: UIImage
     let name: String
     @State private var zoom: CGFloat = 1
@@ -22,6 +23,7 @@ struct PrivatePhoto: View {
                     .accessibilityHint("Use the zoom controls to enlarge the photo, then scroll to pan.")
             }
             .background(LatchStyle.canvas)
+            .onScrollPhaseChange { _, phase in if phase != .idle { store.activity() } }
             .simultaneousGesture(
                 MagnificationGesture()
                     .updating($pinch) { value, state, _ in state = value }
@@ -58,6 +60,7 @@ struct PrivatePhoto: View {
 
 struct PrivateText: View {
     let text: String
+    @EnvironmentObject private var store: VaultStore
     @State private var largeText = false
 
     var body: some View {
@@ -80,6 +83,7 @@ struct PrivateText: View {
                     .frame(maxWidth: 660, alignment: .leading)
                     .padding(24).frame(maxWidth: .infinity, alignment: .center)
             }
+            .onScrollPhaseChange { _, phase in if phase != .idle { store.activity() } }
         }
     }
 }

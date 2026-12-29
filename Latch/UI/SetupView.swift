@@ -54,6 +54,7 @@ struct SetupView: View {
             Text("Write this recovery key down and keep it away from your phone. It can replace both your tag and your PIN.")
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(recoveryCode)
+                .accessibilityIdentifier("setup.recoveryKey")
                 .font(.system(size: 21, weight: .medium, design: .monospaced)).lineSpacing(8)
                 .padding(22).frame(maxWidth: .infinity, alignment: .leading)
                 .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 20))
@@ -61,6 +62,7 @@ struct SetupView: View {
             Text("Uppercase and lowercase letters matter. Spaces are only for readability. This screen is shown during setup only.")
                 .font(.caption).foregroundStyle(.secondary)
             TextField("Re-enter the complete recovery key", text: $recoveryCheck, axis: .vertical)
+                .accessibilityIdentifier("setup.recoveryConfirmation")
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .font(.system(.footnote, design: .monospaced)).padding(16)
                 .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 16))
@@ -117,10 +119,6 @@ struct RecoveryView: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .font(.system(.body, design: .monospaced)).padding(16)
                 .background(LatchStyle.card, in: RoundedRectangle(cornerRadius: 16))
-            #if LATCH_UI_PREVIEW && targetEnvironment(simulator)
-            Button("Use sample recovery key") { code = UIPreviewSupport.recoveryCode }
-                .font(.footnote)
-            #endif
             PINField(title: "New PIN", text: $pin)
             PINField(title: "Confirm new PIN", text: $confirmation)
             Toggle("Replace all currently paired tags", isOn: $acknowledged).font(.footnote)

@@ -1,28 +1,16 @@
-# SwiftUI preview from Windows
+# Build the actual iPhone app
 
-The repository contains two Codemagic workflows. Neither needs an Apple Developer account, signing certificates, an App Store Connect key, or TestFlight.
+1. Connect `abe-jalill/SwiftUI` in Codemagic and use `codemagic.yaml` on `main`.
+2. Choose **Latch - iPhone app** (`ios-app`). The workflow uses `xcode: latest`, requires an iOS SDK of 26 or newer, and builds the normal Release app.
+3. Download `Latch-Simulator.zip` or use the `Latch.app` artifact in a current iOS Simulator host. The runtime must be iOS 26 or newer. This is an arm64 Simulator app, not a signed iPhone IPA.
+4. Complete normal onboarding with your own PIN and recovery key. The app persists its encrypted vault across launches. Only the Simulator's NFC hardware is simulated. Real iPhone builds use Core NFC.
 
-1. In Codemagic choose **Add application**, connect GitHub, and select this repository.
-2. Choose the native iOS project type, then use the root `codemagic.yaml` configuration on `main`.
-3. Select **Latch - SwiftUI simulator preview** (`swiftui-preview`) and start a build.
-4. After a successful build, the artifacts include the native simulator `Latch.app` and `Latch-Simulator-Preview.zip`.
-5. If Codemagic App Preview is enabled for your team, choose **Quick Launch** next to the `.app` artifact. Otherwise use your existing simulator-preview service and upload the zipped simulator app. The ZIP is not an IPA and cannot be installed on a physical iPhone.
+There is no `Preview` build configuration, disposable sample vault, automatic unlock, or demo PIN. The app has one bundle identifier and the standard Debug/Release configurations.
 
-Codemagic's integrated App Preview is a separate team feature with its own trial/billing. This project does not enable it, purchase minutes, or configure billing. See [Codemagic App Preview](https://docs.codemagic.io/yaml-distributing/app-preview/) for current availability.
+**Latch - native storage and UI interaction tests** (`native-tests`) runs the storage suite and a real XCUITest for tabs, selectors, folder/note creation, and relaunch persistence. It uses the same app, normal onboarding, and Simulator hardware adapter. It does not bypass authentication or inject a sample vault.
 
-## Preview behavior
+The app workflow also compiles the real `iphoneos` implementation without signing, to check device-only code. Installing on a physical iPhone or distributing through TestFlight still needs your Apple signing configuration. No credentials, team, paid service, or billing settings are added by this repository.
 
-- The `Preview` configuration compiles the actual SwiftUI app for iOS Simulator, using the same views as the device build.
-- It opens into a temporary vault with sample photos, notes, and files. Samples are regenerated when the process restarts.
-- The demo PIN is **123456**. Key scans are simulated only when **both** `LATCH_UI_PREVIEW` is defined and `targetEnvironment(simulator)` is true.
-- Locking the preview and entering the demo PIN lets you test the locked flow. The recovery screen has a sample-key fill button.
-- The preview has its own bundle identifier and no NFC/iCloud signing entitlements. Debug and Release device configurations retain real NFC + PIN requirements.
-- iCloud controls do not upload in the preview unless a real supported container is configured; this workflow does not create one.
+If a browser-hosted Simulator is used to run the `.app`, its provider may call that service an app preview. That describes the remote hosting service; the binary is the actual app. An older hosting runtime cannot display the latest system controls. Codemagic's hosting service is optional and is not enabled or purchased by this project.
 
-## Build validation
-
-Run **Latch - native build and XCTest** (`native-tests`) to compile the normal Debug implementation and execute the native test suite. This is separate from Preview so mocked key scans cannot make security tests pass accidentally.
-
-The shell uses `set -euo pipefail`: compiler or test failures remain failures even though output is written to a log. No signing step is included. Logs and XCTest results are preserved as artifacts.
-
-Native build success must be established by a completed macOS build. Windows source parsing alone is not evidence that the app compiles against Apple's SDK.
+Toolchain references: [Codemagic latest Xcode policy](https://docs.codemagic.io/specs/xcode-update-policy/) and [Apple's native Liquid Glass adoption guide](https://developer.apple.com/documentation/TechnologyOverviews/adopting-liquid-glass).

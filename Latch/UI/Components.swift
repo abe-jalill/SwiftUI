@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum LatchStyle {
     // Warm whites and deep burnt orange in light mode; each surface also has a dark counterpart.
@@ -27,7 +28,6 @@ struct PrimaryButton: View {
     var symbol: String? = nil
     var busy = false
     var action: () -> Void
-    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         Button(action: action) {
@@ -38,9 +38,9 @@ struct PrimaryButton: View {
             }
             .padding(.horizontal, 20).padding(.vertical, 16)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .foregroundStyle(.white)
-            .background(LatchStyle.button.opacity(enabled && !busy ? 1 : 0.55), in: RoundedRectangle(cornerRadius: 19))
         }
+        .buttonStyle(.glassProminent).tint(LatchStyle.button)
+        .controlSize(.large)
         .disabled(busy)
         .accessibilityLabel(title)
     }
@@ -137,6 +137,18 @@ struct SheetScaffold<Content: View>: View {
             .background(LatchStyle.background)
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .keyboardDismissToolbar()
+        }
+    }
+}
+
+extension View {
+    func keyboardDismissToolbar() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+            }
         }
     }
 }

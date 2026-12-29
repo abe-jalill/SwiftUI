@@ -32,7 +32,7 @@ Use disposable test files. Record the iPhone model, iOS version, build number, i
 
 ## Native UI layout checks (Simulator or iPhone)
 
-These checks do not require an NFC sticker when using the separate simulator Preview configuration. They exercise the same SwiftUI screens as the normal app.
+These checks use the normal app on an iOS 26-or-newer Simulator or iPhone. Simulator NFC scans use the persistent virtual-hardware adapter; iPhones use real tags. There is no separate sample-data app.
 
 - [ ] Check a small iPhone, a standard iPhone, and a large iPhone in portrait and landscape. Folder and item grids adapt to the available width; large accessibility sizes use rows.
 - [ ] Check light, dark, and system appearance. Light surfaces are warm white with a deep burnt-orange accent (`#80330D`); controls retain readable contrast in both themes.
