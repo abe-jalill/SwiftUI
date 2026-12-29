@@ -15,6 +15,11 @@ def quoted(value):
     return json.dumps(str(value))
 
 
+def write_lf(path, content):
+    with path.open("w", encoding="utf-8", newline="\n") as file:
+        file.write(content)
+
+
 def generate():
     objects = []
 
@@ -104,7 +109,7 @@ def generate():
         entries = [entry for kind, entry in objects if kind == section]
         sections.append("\n/* Begin %s section */\n%s\n/* End %s section */" % (section, "\n".join(entries), section))
     content = "// !$*UTF8*$!\n{\n\tarchiveVersion = 1;\n\tclasses = {};\n\tobjectVersion = 56;\n\tobjects = {\n" + "\n".join(sections) + "\n\t};\n\trootObject = " + ident("project") + ";\n}\n"
-    (project / "project.pbxproj").write_text(content, encoding="utf-8")
+    write_lf(project / "project.pbxproj", content)
     schemes = project / "xcshareddata" / "xcschemes"
     schemes.mkdir(parents=True, exist_ok=True)
     app_ref = '<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="%s" BuildableName="Latch.app" BlueprintName="Latch" ReferencedContainer="container:Latch.xcodeproj"/>' % ident("target:app")
@@ -121,10 +126,10 @@ def generate():
 <AnalyzeAction buildConfiguration="Debug"/><ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES"/>
 </Scheme>
 ''' % (app_ref, test_ref, test_ref, app_ref, app_ref)
-    (schemes / "Latch.xcscheme").write_text(scheme, encoding="utf-8")
+    write_lf(schemes / "Latch.xcscheme", scheme)
     workspace = project / "project.xcworkspace"
     workspace.mkdir(exist_ok=True)
-    (workspace / "contents.xcworkspacedata").write_text('<?xml version="1.0" encoding="UTF-8"?><Workspace version="1.0"><FileRef location="self:"/></Workspace>\n', encoding="utf-8")
+    write_lf(workspace / "contents.xcworkspacedata", '<?xml version="1.0" encoding="UTF-8"?><Workspace version="1.0"><FileRef location="self:"/></Workspace>\n')
     print("Generated Latch.xcodeproj: %d app sources, %d test sources" % (len(app_sources), len(tests)))
 
 

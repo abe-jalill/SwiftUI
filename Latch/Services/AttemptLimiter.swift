@@ -4,7 +4,11 @@ import Security
 /// A local retry delay, not a claim of tamper-proof or cloud-wide rate limiting.
 struct AttemptLimiter {
     private struct State: Codable { var failures = 0; var nextAttempt = Date.distantPast }
-    private let service = "app.latch.attempts"
+    private let storage: AttemptCounterStorage
+
+    init(storage: AttemptCounterStorage = KeychainAttemptCounterStorage()) {
+        self.storage = storage
+    }
 
     func check(_ vaultID: UUID, now: Date = Date()) throws {
         let state = try load(vaultID)
@@ -23,27 +27,49 @@ struct AttemptLimiter {
 
     func reset(_ vaultID: UUID) throws { try save(State(), vaultID) }
 
-    private func query(_ id: UUID) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-         kSecAttrAccount as String: id.uuidString]
-    }
-
     private func load(_ id: UUID) throws -> State {
-        var query = query(id)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-        if status == errSecItemNotFound { return State() }
-        guard status == errSecSuccess, let data = result as? Data,
-              let state = try? JSONDecoder().decode(State.self, from: data) else {
-            throw LatchError.message("Unlock the iPhone before trying again. The retry counter couldn't be read.")
+        guard let data = try storage.load(id) else { return State() }
+        guard let state = try? JSONDecoder().decode(State.self, from: data),
+              (0...20).contains(state.failures) else {
+            throw LatchError.message("The retry counter couldn't be read. Please try again.")
         }
         return state
     }
 
     private func save(_ state: State, _ id: UUID) throws {
-        let data = try JSONEncoder().encode(state)
+        try storage.save(JSONEncoder().encode(state), for: id)
+    }
+}
+
+/// Allows the counter's persistence contract to be tested without signed Keychain access.
+/// Production always defaults to the protected Keychain implementation below.
+protocol AttemptCounterStorage {
+    func load(_ id: UUID) throws -> Data?
+    func save(_ data: Data, for id: UUID) throws
+}
+
+struct KeychainAttemptCounterStorage: AttemptCounterStorage {
+    private let service = "app.latch.attempts"
+
+    private func query(_ id: UUID) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+         kSecAttrAccount as String: id.uuidString]
+    }
+
+    func load(_ id: UUID) throws -> Data? {
+        var query = query(id)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw LatchError.message("Unlock the iPhone before trying again. The retry counter couldn't be read.")
+        }
+        return data
+    }
+
+    func save(_ data: Data, for id: UUID) throws {
         let attributes: [String: Any] = [kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
         let query = query(id)

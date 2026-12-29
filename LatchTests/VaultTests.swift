@@ -46,16 +46,26 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(try VaultCrypto.open(combined, key: key, context: "latch.test.v1"), Data("private bytes".utf8))
     }
 
-    func testAttemptLimiterPersistsDelayAndResets() throws {
-        let limiter = AttemptLimiter()
+    func testAttemptLimiterRoundTripsCounterAndResets() throws {
+        let storage = MemoryAttemptCounterStorage()
+        let limiter = AttemptLimiter(storage: storage)
         let id = UUID()
         let now = Date()
-        defer { try? limiter.reset(id) }
         for _ in 0..<5 { try limiter.failed(id, now: now) }
-        XCTAssertThrowsError(try limiter.check(id, now: now))
-        XCTAssertNoThrow(try limiter.check(id, now: now.addingTimeInterval(31)))
-        try limiter.reset(id)
+        // A recreated limiter must observe the previously persisted counter.
+        let recreated = AttemptLimiter(storage: storage)
+        XCTAssertThrowsError(try recreated.check(id, now: now))
+        XCTAssertNoThrow(try recreated.check(id, now: now.addingTimeInterval(31)))
+        try recreated.reset(id)
         XCTAssertNoThrow(try limiter.check(id, now: now))
+    }
+
+    func testAttemptLimiterFailsClosedWhenStorageIsUnavailable() {
+        let limiter = AttemptLimiter(storage: UnavailableAttemptCounterStorage())
+        let id = UUID()
+        XCTAssertThrowsError(try limiter.check(id))
+        XCTAssertThrowsError(try limiter.failed(id))
+        XCTAssertThrowsError(try limiter.reset(id))
     }
 
     private func hex(_ value: String) -> Data {
