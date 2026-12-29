@@ -2,7 +2,7 @@
 
 A native, iPhone-only SwiftUI vault opened with an NFC sticker and a separate PIN. Local storage is the default. Encrypted, versioned iCloud backups are optional.
 
-**Status: development build.** The redesigned native app, all 16 XCTest cases, and the unsigned simulator configuration passed [macOS CI](https://github.com/abe-jalill/SwiftUI/actions/runs/52439079579) at source commit `d71aa7f`. This Windows workspace has no Apple SDK or connected iPhone. Visual checks across device sizes and real-device testing remain on the [acceptance checklist](docs/DEVICE_TESTING.md). Use test files until that checklist and security review are complete.
+**Status: development build.** The file-manager implementation is pushed at source commit `9f0f45a`; its final [macOS build and 33-test run](https://github.com/abe-jalill/SwiftUI/actions/runs/52557485701) is pending. Source syntax and project checks pass. The earlier SwiftUI redesign passed its native build and 16 tests; that result does not validate these new changes. Visual checks and real-device tests remain on the [acceptance checklist](docs/DEVICE_TESTING.md). Use test files until validation and security review are complete.
 
 ## Included
 
@@ -11,6 +11,10 @@ A native, iPhone-only SwiftUI vault opened with an NFC sticker and a separate PI
 - Warm white surfaces with deep burnt-orange accents, a complementary dark theme, and system appearance. Adaptive grids, large-text layouts, native controls, and reduced-motion support.
 - Setup: six-or-more-digit PIN, generated case-sensitive recovery key with full re-entry confirmation, blank tag pairing, and read-back verification.
 - A single local vault containing photos, UTF-8 notes, and files. Import from Photos/Files, or capture a photo directly into the vault.
+- A guided **+ → type → review/name → folder → save** flow, with multi-file/photo imports, preparation/saving progress, Stop, per-item errors, retry of unsaved items, and an Open folder completion action.
+- User-created nested folders, folder creation inside the destination picker, rename, move, file copies, stars, Recents, global/type/folder search, and grid/list layouts with sorting.
+- Multi-select move/star/unstar/Trash/restore/permanent delete. Trash is encrypted and retained until removed. Notes can be edited; edits preserve identity and commit a new encrypted blob before releasing the old one.
+- Native share-sheet copies and file export both require fresh PIN + tag authentication. Shared/exported copies leave vault protection.
 - A dedicated private reader: pinch/double-tap/button photo zoom, a scrolling PDF canvas, selectable notes with adjustable reading size, and file metadata. Compact, landscape, wide-window, and accessibility layouts use the available space. Export requires fresh PIN + tag authentication and explicitly creates an unprotected copy outside the vault.
 - Multiple independent NFC keys for the same vault, up to 16. Each has its own random secret and key envelope.
 - Recovery replaces all current tags, accepts a new PIN, rotates the random data key, and re-encrypts current items.
@@ -18,7 +22,7 @@ A native, iPhone-only SwiftUI vault opened with an NFC sticker and a separate PI
 - Optional CloudKit private-database snapshots with manual and debounced backup, status/error reporting, and a restore flow available before vault creation.
 - XCTest coverage for cryptographic round trips, authenticated data, key rotation, recovery, metadata encryption, malformed archives, deletion, PIN validation, and auto-lock boundaries.
 
-This first build supports **one vault, 1,000 items, 20 MB per item, and 50 MB of content total**. Notes can be created, viewed, exported, and deleted; editing existing notes and multi-vault routing are later features. No server, Supabase, account registration, analytics, or third-party runtime packages are required.
+This build supports **one vault, 1,000 items, 500 folders, 32 folder levels, 20 MB per item, and 50 MB of content total including Trash**. Up to 20 files or pictures can be selected in one import. Read the [file-management guide](docs/FILE_MANAGEMENT.md) for the complete paths and limits. Shared cloud links, live collaboration, multi-device sync, and multiple independent vaults remain future work. No server, account registration, analytics, or third-party runtime packages are required.
 
 ## Open and configure
 

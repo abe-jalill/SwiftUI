@@ -22,6 +22,8 @@ The redesigned project contains 21 Swift source references and 76 Xcode objects.
 
 ## Pending
 
+- File-management source `9f0f45a18eeea2e12b2cf65bb2b180d1fd772b2b`: complete [native compilation, 33 tests, and simulator Preview build](https://github.com/abe-jalill/SwiftUI/actions/runs/52557485701). Portable validation passes for 27 Swift sources and 88 project objects, and syntax parsing reports zero errors. Earlier file-manager source `1579c25` compiled its app/test targets before its run was canceled for the newer source; its tests did not finish. Do not treat the earlier 16-test green run as validation of the new file manager.
+
 - Visual verification on small and large iPhones, portrait/landscape, light/dark appearance, and accessibility text sizes. Compilation alone does not verify every layout.
 - Real-iPhone NFC, Keychain, camera, lifecycle, and FileManager directory replacement tests.
 - Configured CloudKit development and production backup/list/restore tests.

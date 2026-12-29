@@ -4,7 +4,7 @@ The first build deliberately uses one vault and multiple independent physical ke
 
 1. Native build and real-device validation; fix SDK/concurrency/UI issues found there.
 2. Small, well-defined UI test fixtures for the Simulator, injected into a temporary test repository rather than a production NFC bypass.
-3. Editing notes, importing multiple files, and progress/cancellation for larger transfers.
+3. Larger-file streaming/resumable transfers. Note editing, multi-file imports, progress/Stop/retry, nested folders, organization, sharing, and recoverable Trash are implemented.
 4. Backup history management: browse older snapshots, safely delete selected cloud versions, and show storage usage.
 5. Multiple independent spaces, each with a separate random encryption key, tag access list, and explicit recovery scope. Optional master tag may hold access to several spaces through separate envelopes.
 6. PIN changes, per-key revocation, recovery-key rotation, and clear effects on old backups.

@@ -14,7 +14,7 @@ Use disposable test files. Record the iPhone model, iOS version, build number, i
 - [ ] Wrong PIN, unrelated tag, and modified tag payload do not unlock.
 - [ ] Five failed PIN attempts trigger a retry delay; force-quitting does not immediately reset the counter.
 - [ ] Export requires another PIN + tag scan, produces the correct file, and warns that the exported copy is outside the vault.
-- [ ] Delete an item, reopen the app, and confirm the item stays deleted locally.
+- [ ] Move an item to Trash, reopen the app, and confirm it stays in Trash. Restore it, then trash and permanently delete it; confirm it stays absent locally.
 - [ ] Oversize files show the 20 MB limit without producing a broken catalog.
 
 ## SwiftUI and locking
@@ -34,7 +34,7 @@ Use disposable test files. Record the iPhone model, iOS version, build number, i
 
 These checks do not require an NFC sticker when using the separate simulator Preview configuration. They exercise the same SwiftUI screens as the normal app.
 
-- [ ] Check a small iPhone, a standard iPhone, and a large iPhone in portrait and landscape. Folder cards scroll horizontally on narrow screens and fit across wider screens; the item grid adapts to the available width.
+- [ ] Check a small iPhone, a standard iPhone, and a large iPhone in portrait and landscape. Folder and item grids adapt to the available width; large accessibility sizes use rows.
 - [ ] Check light, dark, and system appearance. Light surfaces are warm white with a deep burnt-orange accent (`#80330D`); controls retain readable contrast in both themes.
 - [ ] Check default text, the largest standard text size, and accessibility text sizes. Folder cards become stacked controls, the item grid becomes a single column, and long content can scroll.
 - [ ] Open a portrait photo and a landscape photo. Pinch, double-tap, use the zoom buttons, pan, and rotate the phone. Reset returns to fit; zoom controls remain reachable.
@@ -44,6 +44,25 @@ These checks do not require an NFC sticker when using the separate simulator Pre
 - [ ] On a wide landscape screen, check the reader and information sidebar. On narrow screens, information opens in a native sheet and the action bar simplifies when necessary.
 - [ ] Compose a long note with the keyboard open, including at larger text sizes. The title can wrap, the editor scrolls, and Save/Cancel remain in the native toolbar.
 - [ ] Turn on Reduce Motion and VoiceOver. Folder opening and zoom controls remain usable without relying on animation or gestures alone.
+
+## File-management paths
+
+- [ ] Tap +, choose Text note, write a title/body, choose an existing folder, save, and use Open folder. The note appears in that destination.
+- [ ] Repeat while creating a folder inside the destination picker, including a nested folder. Canceling either picker leaves the draft intact.
+- [ ] Select several documents and several pictures. Confirm progress reflects completed saves, failures identify unsuccessful entries, and Retry doesn't repeat successful entries.
+- [ ] Stop an import; saved items remain and remaining items are not silently reported as saved. Retry resumes unsuccessful entries.
+- [ ] Lock/background during a slow file/photo load. Returning after a lock requires authentication, and the old import cannot save into a later session.
+- [ ] Rename/move a file and a folder. Move a parent and its selected child together; the child stays inside the parent. Self/descendant destinations are unavailable.
+- [ ] Import and move items with matching names. Existing content stays intact and new names receive numbered suffixes.
+- [ ] Star/unstar, open Recents/Starred, search from the root and inside a folder, choose type filters, sort, and switch between grid/list layouts.
+- [ ] Select all visible results; move, star/unstar, and trash a multi-selection. Check that search/type filters define the selection scope.
+- [ ] Edit an existing note, leave and reopen it, and confirm the new text, original folder, creation date, and star are preserved.
+- [ ] Make a file copy; changing/deleting the copy does not change the original.
+- [ ] Trash a nested folder and restore it. Items independently trashed earlier stay in Trash. Restoring an item whose old folder is still in Trash places it at the vault root.
+- [ ] Empty Trash from a filtered view. Confirm the warning covers all Trash entries, and all local Trash entries are removed. Earlier backup snapshots remain independent.
+- [ ] Share a picture, PDF, and text note to supported system targets. Fresh PIN + tag verification is required. Canceling sharing clears the outgoing document from the view.
+- [ ] Verify folder details, global-result paths, large text, VoiceOver actions, Reduce Motion, keyboard editing, and Back/Close/Cancel routes in every sheet.
+- [ ] Open a version-one test vault in the updated build, organize it, force-quit/reopen, and recover/restore a snapshot. Use the updated app after migration.
 
 ## Keys and recovery
 
