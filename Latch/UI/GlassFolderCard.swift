@@ -13,6 +13,7 @@ struct GlassFolderCard: View {
     var onMove: () -> Void
     var onStar: () -> Void
     var onTrash: () -> Void
+    var onInfo: (() -> Void)? = nil
     @State private var isOpen = false
     @State private var isHovering = false
     @Environment(\.colorScheme) private var colorScheme
@@ -98,6 +99,7 @@ struct GlassFolderCard: View {
             Button("Rename", systemImage: "pencil", action: onRename)
             Button("Move", systemImage: "folder.badge.arrow.right", action: onMove)
             Button(isStarred ? "Remove star" : "Add to Starred", systemImage: "star", action: onStar)
+            if let onInfo = onInfo { Button("Folder details", systemImage: "info.circle", action: onInfo) }
             Button("Move to Trash", systemImage: "trash", role: .destructive, action: onTrash)
         }
     }

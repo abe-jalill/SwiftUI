@@ -167,3 +167,30 @@ struct DestinationRow: View {
         .accessibilityLabel("\(title): \(path). Change destination or create a folder.")
     }
 }
+
+struct FolderInformationView: View {
+    let folder: VaultFolder
+    @EnvironmentObject private var store: VaultStore
+    private var descendants: Set<UUID> { store.descendantFolderIDs(folder.id) }
+    private var contents: [VaultItem] {
+        store.items.filter { $0.folderID.map { descendants.contains($0) } == true && (folder.trashedAt != nil || $0.trashedAt == nil) }
+    }
+    var body: some View {
+        SheetScaffold(title: "Folder details") {
+            Image(systemName: "folder").font(.system(size: 48, weight: .ultraLight)).foregroundStyle(LatchStyle.accent)
+            Text(folder.name).font(.system(.title, design: .serif)).textSelection(.enabled)
+            Text(store.folderPath(folder.id)).font(.subheadline).foregroundStyle(LatchStyle.muted).textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 20) {
+                detail("Files in this folder and subfolders", value: "\(contents.count)")
+                detail("Storage used", value: ByteCountFormatter.string(fromByteCount: Int64(contents.reduce(0) { $0 + $1.byteCount }), countStyle: .file))
+                detail("Created", value: folder.createdAt.formatted(date: .abbreviated, time: .shortened))
+                detail("Modified", value: folder.modifiedAt.formatted(date: .abbreviated, time: .shortened))
+                if let date = folder.trashedAt { detail("Moved to Trash", value: date.formatted(date: .abbreviated, time: .shortened)) }
+                Label("Folder names and contents are encrypted in your vault.", systemImage: "lock.shield").font(.caption).foregroundStyle(LatchStyle.muted)
+            }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(LatchStyle.accentSoft, in: RoundedRectangle(cornerRadius: 22))
+        }.privacyShield()
+    }
+    private func detail(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) { Text(title).font(.caption).foregroundStyle(LatchStyle.muted); Text(value).font(.subheadline) }
+    }
+}

@@ -200,4 +200,19 @@ final class OrganizationTests: XCTestCase {
         let longExtension = "a." + String(repeating: "x", count: 238)
         XCTAssertLessThanOrEqual(VaultNames.available(longExtension, among: [longExtension]).count, 240)
     }
+
+    func testFolderDepthLimitRejectsCreationWithoutChangingTree() throws {
+        var parent: UUID?
+        for index in 0..<32 { parent = try folder("Level \(index + 1)", parent: parent).id }
+        XCTAssertThrowsError(try folder("Too deep", parent: parent))
+        XCTAssertEqual(try disk.loadCatalog(key: key).folders.count, 32)
+    }
+
+    func testFolderRestoreUsesAvailableNameWhenOriginalWasReused() throws {
+        let original = try folder("Personal")
+        try disk.trash([original.id], key: key)
+        _ = try folder("Personal")
+        try disk.restoreFromTrash([original.id], key: key)
+        XCTAssertEqual(try disk.loadCatalog(key: key).folders.first { $0.id == original.id }?.name, "Personal (2)")
+    }
 }

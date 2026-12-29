@@ -18,6 +18,7 @@ struct VaultHomeView: View {
 
 struct ItemCard: View {
     let item: VaultItem
+    var folderPath: String? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -29,6 +30,7 @@ struct ItemCard: View {
             }
             Text(item.name).font(.subheadline.weight(.semibold)).lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let folderPath = folderPath { Label(folderPath, systemImage: "folder").font(.caption).foregroundStyle(LatchStyle.muted).lineLimit(2) }
             VStack(alignment: .leading, spacing: 4) {
                 Text(ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file))
                 Text(item.modifiedAt.formatted(date: .abbreviated, time: .omitted))

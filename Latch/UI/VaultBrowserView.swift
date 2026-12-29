@@ -20,11 +20,12 @@ struct VaultBrowserView: View {
 
     private enum Sort: String, CaseIterable { case modified = "Last modified", newest = "Newest first", name = "Name A–Z", size = "Largest first" }
     private enum BrowserSheet: Identifiable {
-        case add(UUID?), newFolder(UUID?), renameItem(VaultItem), renameFolder(VaultFolder), move(Set<UUID>), export(VaultItem)
+        case add(UUID?), newFolder(UUID?), renameItem(VaultItem), renameFolder(VaultFolder), move(Set<UUID>), export(VaultItem), folderInfo(VaultFolder)
         var id: String {
             switch self {
             case .add: return "add"; case .newFolder: return "folder"; case .renameItem(let item): return "rename-\(item.id)"
             case .renameFolder(let folder): return "rename-\(folder.id)"; case .move: return "move"; case .export(let item): return "export-\(item.id)"
+            case .folderInfo(let folder): return "info-\(folder.id)"
             }
         }
     }
@@ -61,7 +62,7 @@ struct VaultBrowserView: View {
             case .starred: scope = item.trashedAt == nil && item.isStarred
             case .recent: scope = item.trashedAt == nil
             case .folder(let id): scope = item.trashedAt == nil && (search.isEmpty ? item.folderID == id : item.folderID.map { descendants.contains($0) } == true)
-            case .root: scope = item.trashedAt == nil && (search.isEmpty ? item.folderID == nil : true)
+            case .root: scope = item.trashedAt == nil && (search.isEmpty && kind == nil ? item.folderID == nil : true)
             }
             return scope && (kind == nil || item.kind == kind) && (search.isEmpty || item.name.localizedCaseInsensitiveContains(search))
         }.sorted {
@@ -171,7 +172,7 @@ struct VaultBrowserView: View {
                             onBrowse: { navigate(.folder(folder.id)) }, onAdd: { sheet = .add(folder.id) },
                             onRename: { sheet = .renameFolder(folder) }, onMove: { sheet = .move([folder.id]) },
                             onStar: { perform("Updated Starred.") { try store.setStarred([folder.id], value: !folder.isStarred) } },
-                            onTrash: { requestDelete([folder.id]) }).contextMenu { folderActions(folder) }
+                            onTrash: { requestDelete([folder.id]) }, onInfo: { sheet = .folderInfo(folder) }).contextMenu { folderActions(folder) }
                     }
                 }
             }
@@ -185,7 +186,7 @@ struct VaultBrowserView: View {
                 LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(visibleItems) { item in
                         ZStack(alignment: .topTrailing) {
-                            NavigationLink { ItemDetailView(item: item) } label: { ItemCard(item: item) }.buttonStyle(.plain)
+                            NavigationLink { ItemDetailView(item: item) } label: { ItemCard(item: item, folderPath: resultPath(item)) }.buttonStyle(.plain)
                             Menu { itemActions(item) } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
                                 .padding(8).accessibilityLabel("Actions for \(item.name)")
                         }.contextMenu { itemActions(item) }
@@ -251,6 +252,7 @@ struct VaultBrowserView: View {
         }
     }
     @ViewBuilder private func folderActions(_ folder: VaultFolder) -> some View {
+        Button("Folder details", systemImage: "info.circle") { sheet = .folderInfo(folder) }
         if location.isTrash {
             Button("Restore folder & contents", systemImage: "arrow.uturn.backward") { perform("Folder restored.") { try store.restoreFromTrash([folder.id]) } }
             Button("Delete permanently", systemImage: "trash", role: .destructive) { requestDelete([folder.id]) }
@@ -279,6 +281,7 @@ struct VaultBrowserView: View {
             }
         }
         if selecting { ToolbarItem(placement: .topBarLeading) { Button(selection == visibleIDs ? "Deselect all" : "Select all") { selection = selection == visibleIDs ? [] : visibleIDs } } }
+        else if location == .root { ToolbarItem(placement: .topBarLeading) { Button("Lock vault", systemImage: "lock") { store.lock() } } }
     }
     @ViewBuilder private var bottomBar: some View {
         if selecting {
@@ -288,7 +291,9 @@ struct VaultBrowserView: View {
                         Button("Restore", systemImage: "arrow.uturn.backward") { perform("Selection restored.") { try store.restoreFromTrash(selection); selection.removeAll(); selecting = false } }
                     } else {
                         Button("Move", systemImage: "folder") { sheet = .move(selection) }
-                        Button("Star", systemImage: "star") { perform("Added to Starred.") { try store.setStarred(selection, value: true) } }
+                        Button(location == .starred ? "Unstar" : "Star", systemImage: location == .starred ? "star.slash" : "star") {
+                            perform("Updated Starred.") { try store.setStarred(selection, value: location != .starred) }
+                        }
                     }
                     Button(location.isTrash ? "Delete forever" : "Trash", systemImage: "trash", role: .destructive) { requestDelete(selection) }
                 }.buttonStyle(.bordered).controlSize(.large).disabled(selection.isEmpty).padding(16)
@@ -306,6 +311,7 @@ struct VaultBrowserView: View {
         case .renameItem(let item): RenameItemView(item: item)
         case .renameFolder(let folder): FolderNameView(parentID: folder.parentID, folder: folder)
         case .export(let item): ExportView(item: item)
+        case .folderInfo(let folder): FolderInformationView(folder: folder)
         case .move(let ids):
             DestinationPicker(title: "Move to folder", actionTitle: "Move here", initialFolderID: location.folderID, excludedIDs: excludedDestinations(ids)) {
                 try store.move(ids, to: $0); selection.removeAll(); selecting = false; message = "Moved to the chosen folder."
@@ -336,7 +342,10 @@ struct VaultBrowserView: View {
     }
     private func itemSubtitle(_ item: VaultItem) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file) + " · " +
-            (search.isEmpty ? item.modifiedAt.formatted(date: .abbreviated, time: .omitted) : store.folderPath(item.folderID))
+            (resultPath(item) ?? item.modifiedAt.formatted(date: .abbreviated, time: .omitted))
+    }
+    private func resultPath(_ item: VaultItem) -> String? {
+        (!search.isEmpty || location == .recent || location == .starred || (location == .root && kind != nil)) ? store.folderPath(item.folderID) : nil
     }
     private func entryCount(_ id: UUID) -> Int {
         if location.isTrash { return store.items.filter { $0.folderID == id }.count + store.folders.filter { $0.parentID == id }.count }
