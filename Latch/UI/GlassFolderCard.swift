@@ -3,10 +3,16 @@ import SwiftUI
 /// Native SwiftUI interpretation of the supplied layered glass-folder design.
 /// Files are separate views behind a material front; no web view or React runtime.
 struct GlassFolderCard: View {
-    let kind: ItemKind
+    let title: String
+    let count: Int
     let items: [VaultItem]
+    let isStarred: Bool
     var onBrowse: () -> Void
     var onAdd: () -> Void
+    var onRename: () -> Void
+    var onMove: () -> Void
+    var onStar: () -> Void
+    var onTrash: () -> Void
     @State private var isOpen = false
     @State private var isHovering = false
     @Environment(\.colorScheme) private var colorScheme
@@ -18,10 +24,10 @@ struct GlassFolderCard: View {
     var body: some View {
         if dynamicTypeSize >= .xxxLarge {
             VStack(alignment: .leading, spacing: 18) {
-                Label(kind.title, systemImage: kind.symbol).font(.title3.weight(.semibold))
-                Text("\(items.count) private \(items.count == 1 ? "item" : "items")").foregroundStyle(LatchStyle.muted)
+                Label(title, systemImage: "folder").font(.title3.weight(.semibold))
+                Text("\(count) private \(count == 1 ? "item" : "items")").foregroundStyle(LatchStyle.muted)
                 Button("Browse folder", action: onBrowse).buttonStyle(.borderedProminent)
-                Button("Add an item", systemImage: "plus", action: onAdd).buttonStyle(.bordered)
+                VStack(alignment: .leading, spacing: 12) { Button("Add", systemImage: "plus", action: onAdd); Menu("More", systemImage: "ellipsis") { actions } }.buttonStyle(.bordered)
             }
             .padding(20).frame(maxWidth: .infinity, alignment: .leading)
             .background(LatchStyle.accentSoft, in: RoundedRectangle(cornerRadius: 22))
@@ -32,7 +38,8 @@ struct GlassFolderCard: View {
         VStack(alignment: .leading, spacing: 12) {
             ZStack(alignment: .bottom) {
                 Button {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.78)) { isOpen.toggle() }
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.78)) { isOpen = true }
+                    onBrowse()
                 } label: {
                     ZStack(alignment: .bottom) {
                         FolderBack()
@@ -51,8 +58,8 @@ struct GlassFolderCard: View {
                             .overlay(RoundedRectangle(cornerRadius: 17).stroke(.white.opacity(dark ? 0.22 : 0.8), lineWidth: 0.8))
                             .overlay(alignment: .bottomLeading) {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(kind.title).font(.subheadline.weight(.semibold)).foregroundStyle(LatchStyle.ink)
-                                    Text("\(items.count) \(items.count == 1 ? "item" : "items")")
+                                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(LatchStyle.ink).lineLimit(2).padding(.trailing, 30)
+                                    Text("\(count) \(count == 1 ? "item" : "items")")
                                         .font(.caption).foregroundStyle(LatchStyle.muted).contentTransition(.numericText())
                                 }
                                 .padding(17)
@@ -66,36 +73,32 @@ struct GlassFolderCard: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(kind.title), \(items.count) items. \(isOpen ? "Close" : "Open") folder")
+                .accessibilityLabel("\(title), \(count) items. Open folder")
                 .onHover { value in
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { isHovering = value }
                 }
                 Menu {
-                    Button("Browse \(kind.title.lowercased())", systemImage: "folder") { onBrowse() }
-                    Button("Add to folder", systemImage: "plus") { onAdd() }
+                    actions
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 15, weight: .medium))
                         .frame(width: 44, height: 44).background(.thinMaterial, in: Circle())
                 }
-                .accessibilityLabel("\(kind.title) folder options")
+                .accessibilityLabel("\(title) folder options")
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(.trailing, 8).padding(.bottom, 8)
             }
-            if isOpen {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(items.prefix(3)) { item in
-                        NavigationLink { ItemDetailView(item: item) } label: {
-                            Label(item.name, systemImage: item.kind.symbol)
-                                .font(.caption).lineLimit(2).frame(minHeight: 44)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }.buttonStyle(.plain)
-                    }
-                    Button(items.isEmpty ? "Add your first item" : "Browse all") { items.isEmpty ? onAdd() : onBrowse() }
-                        .font(.caption.weight(.semibold)).frame(minHeight: 44).foregroundStyle(LatchStyle.accent)
-                }.padding(.horizontal, 6)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+        }
+    }
+
+    private var actions: some View {
+        Group {
+            Button("Open folder", systemImage: "folder", action: onBrowse)
+            Button("Add here", systemImage: "plus", action: onAdd)
+            Button("Rename", systemImage: "pencil", action: onRename)
+            Button("Move", systemImage: "folder.badge.arrow.right", action: onMove)
+            Button(isStarred ? "Remove star" : "Add to Starred", systemImage: "star", action: onStar)
+            Button("Move to Trash", systemImage: "trash", role: .destructive, action: onTrash)
         }
     }
 

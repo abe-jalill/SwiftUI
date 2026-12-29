@@ -7,9 +7,11 @@ import UniformTypeIdentifiers
 final class VaultStore: ObservableObject {
     @Published private(set) var header: VaultHeader?
     @Published private(set) var items: [VaultItem] = []
+    @Published private(set) var folders: [VaultFolder] = []
     @Published private(set) var sessionID: UUID?
     @Published private(set) var isBusy = false
     @Published private(set) var isBackingUp = false
+    @Published private(set) var isImporting = false
     @Published private(set) var obscured = false
     @Published private(set) var startupError: String?
     @Published var errorMessage: String?
@@ -145,6 +147,7 @@ final class VaultStore: ObservableObject {
         header = try disk.header()
         master = key
         items = catalog.items
+        folders = catalog.folders
         sessionID = UUID()
         backgroundedAt = nil
         lastAuthorization = nil
@@ -154,7 +157,9 @@ final class VaultStore: ObservableObject {
     func lock() {
         operationEpoch = UUID()
         master = nil
+        isImporting = false
         items.removeAll()
+        folders.removeAll()
         sessionID = nil
         lastAuthorization = nil
         lockTask?.cancel()
@@ -164,7 +169,7 @@ final class VaultStore: ObservableObject {
     func activity() { lastActivity = ProcessInfo.processInfo.systemUptime }
 
     func checkIdle() {
-        guard isUnlocked, !isBusy, backgroundedAt == nil else { return }
+        guard isUnlocked, !isBusy, !isImporting, backgroundedAt == nil else { return }
         if LockPolicy.needsLock(elapsed: ProcessInfo.processInfo.systemUptime - lastActivity, grace: preferences.idleDelay) { lock() }
     }
 
@@ -196,31 +201,27 @@ final class VaultStore: ObservableObject {
         }
     }
 
-    func addNote(title: String, text: String) throws {
+    func addNote(title: String, text: String, folderID: UUID? = nil) throws {
         guard let master = master else { throw LatchError.locked }
         _ = try repository().add(data: Data(text.utf8), name: title.isEmpty ? "Untitled note" : title,
-                                 kind: .note, contentType: UTType.plainText.identifier, key: master)
+                                 kind: .note, contentType: UTType.plainText.identifier, key: master, folderID: folderID)
         try reload()
         changed()
     }
 
-    func addData(_ data: Data, name: String, kind: ItemKind, contentType: String, expectedSession: UUID?) throws {
+    @discardableResult
+    func addData(_ data: Data, name: String, kind: ItemKind, contentType: String, expectedSession: UUID?, folderID: UUID? = nil) throws -> VaultItem {
         guard let master = master, let expectedSession = expectedSession, sessionID == expectedSession else { throw LatchError.locked }
-        _ = try repository().add(data: data, name: name, kind: kind, contentType: contentType, key: master)
+        let item = try repository().add(data: data, name: name, kind: kind, contentType: contentType, key: master, folderID: folderID)
         try reload()
         changed()
+        return item
     }
 
-    func importFile(_ url: URL, expectedSession: UUID?) throws {
-        let access = url.startAccessingSecurityScopedResource()
-        defer { if access { url.stopAccessingSecurityScopedResource() } }
-        let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey, .isRegularFileKey])
-        guard values.isRegularFile == true, let size = values.fileSize, size <= DiskVault.maximumItemBytes else {
-            throw LatchError.message("Choose a regular file up to 20 MB.")
-        }
-        let type = values.contentType ?? .data
-        try addData(Data(contentsOf: url), name: url.lastPathComponent, kind: type.conforms(to: .image) ? .photo : .file,
-                    contentType: type.identifier, expectedSession: expectedSession)
+    func importFile(_ url: URL, expectedSession: UUID?, folderID: UUID? = nil) throws {
+        let payload = try VaultImport.readFile(url)
+        try addData(payload.data, name: payload.name, kind: payload.kind, contentType: payload.contentType,
+                    expectedSession: expectedSession, folderID: folderID)
     }
 
     func contents(_ item: VaultItem) throws -> Data {
@@ -230,10 +231,58 @@ final class VaultStore: ObservableObject {
     }
 
     func delete(_ item: VaultItem) throws {
+        try trash([item.id])
+    }
+
+    @discardableResult
+    func createFolder(name: String, parentID: UUID?) throws -> VaultFolder {
         guard let master = master else { throw LatchError.locked }
-        try repository().delete(item, key: master)
-        try reload()
-        changed()
+        let folder = try repository().createFolder(name: name, parentID: parentID, key: master)
+        try reload(); changed()
+        return folder
+    }
+
+    func rename(_ id: UUID, to name: String) throws { try mutate { try $0.rename(id, to: name, key: $1) } }
+    func move(_ ids: Set<UUID>, to destination: UUID?) throws { try mutate { try $0.move(ids, to: destination, key: $1) } }
+    func setStarred(_ ids: Set<UUID>, value: Bool) throws { try mutate { try $0.setStarred(ids, value: value, key: $1) } }
+    func duplicate(_ id: UUID) throws { try mutate { _ = try $0.duplicate(id, key: $1) } }
+    func trash(_ ids: Set<UUID>) throws { try mutate { try $0.trash(ids, key: $1) } }
+    func restoreFromTrash(_ ids: Set<UUID>) throws { try mutate { try $0.restoreFromTrash(ids, key: $1) } }
+    func permanentlyDelete(_ ids: Set<UUID>) throws { try mutate { try $0.permanentlyDelete(ids, key: $1) } }
+
+    func updateNote(_ id: UUID, title: String, text: String, expectedSession: UUID?) throws {
+        guard let expectedSession = expectedSession, expectedSession == sessionID else { throw LatchError.locked }
+        try mutate { try $0.updateNote(id, title: title, text: text, key: $1) }
+    }
+
+    func beginImport(expectedSession: UUID?) throws {
+        guard let expectedSession = expectedSession, expectedSession == sessionID, isUnlocked, !isImporting else { throw LatchError.locked }
+        isImporting = true
+        activity()
+    }
+
+    func endImport(expectedSession: UUID?) {
+        if let expectedSession = expectedSession, expectedSession == sessionID { isImporting = false; activity() }
+    }
+
+    private func mutate(_ action: (DiskVault, SymmetricKey) throws -> Void) throws {
+        guard let master = master else { throw LatchError.locked }
+        try action(repository(), master)
+        try reload(); changed()
+    }
+
+    func folderPath(_ id: UUID?) -> String {
+        var names = [String]()
+        var next = id
+        var seen = Set<UUID>()
+        while let current = next, seen.insert(current).inserted, let folder = folders.first(where: { $0.id == current }) {
+            names.insert(folder.name, at: 0); next = folder.parentID
+        }
+        return (["Vault"] + names).joined(separator: " / ")
+    }
+
+    func descendantFolderIDs(_ id: UUID) -> Set<UUID> {
+        VaultCatalog(version: 2, vaultID: header?.id ?? UUID(), items: items, folders: folders).folderIDs(below: id)
     }
 
     func addBackupTag(pin: String) async throws {
@@ -288,7 +337,9 @@ final class VaultStore: ObservableObject {
 
     private func reload() throws {
         guard let master = master else { throw LatchError.locked }
-        items = try repository().loadCatalog(key: master).items
+        let catalog = try repository().loadCatalog(key: master)
+        items = catalog.items
+        folders = catalog.folders
         activity()
     }
 

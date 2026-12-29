@@ -42,7 +42,7 @@ struct VaultHeader: Codable {
     }
 }
 
-enum ItemKind: String, Codable, CaseIterable, Hashable {
+enum ItemKind: String, Codable, CaseIterable, Hashable, Sendable {
     case photo, note, file
     var title: String { switch self { case .photo: return "Photos"; case .note: return "Notes"; case .file: return "Files" } }
     var symbol: String { switch self { case .photo: return "photo"; case .note: return "text.alignleft"; case .file: return "doc" } }
@@ -56,12 +56,58 @@ struct VaultItem: Codable, Identifiable {
     let createdAt: Date
     var modifiedAt: Date
     var byteCount: Int
+    var folderID: UUID? = nil
+    var isStarred = false
+    var trashedAt: Date? = nil
+    var trashRootID: UUID? = nil
+    // New blobs let note edits commit atomically without changing the item's identity.
+    var blobID: UUID? = nil
 }
 
 struct VaultCatalog: Codable {
-    let version: Int
+    var version: Int
     let vaultID: UUID
     var items: [VaultItem]
+    var folders: [VaultFolder] = []
+}
+
+struct VaultFolder: Codable, Identifiable, Hashable {
+    let id: UUID
+    var name: String
+    var parentID: UUID?
+    let createdAt: Date
+    var modifiedAt: Date
+    var isStarred = false
+    var trashedAt: Date? = nil
+    var trashRootID: UUID? = nil
+}
+
+// Version-one vaults predate folders, stars, Trash, and copy-on-write note edits.
+extension VaultItem {
+    private enum CodingKeys: String, CodingKey {
+        case id, kind, name, contentType, createdAt, modifiedAt, byteCount
+        case folderID, isStarred, trashedAt, trashRootID, blobID
+    }
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try values.decode(UUID.self, forKey: .id), kind: try values.decode(ItemKind.self, forKey: .kind),
+            name: try values.decode(String.self, forKey: .name), contentType: try values.decode(String.self, forKey: .contentType),
+            createdAt: try values.decode(Date.self, forKey: .createdAt), modifiedAt: try values.decode(Date.self, forKey: .modifiedAt),
+            byteCount: try values.decode(Int.self, forKey: .byteCount), folderID: try values.decodeIfPresent(UUID.self, forKey: .folderID),
+            isStarred: try values.decodeIfPresent(Bool.self, forKey: .isStarred) ?? false,
+            trashedAt: try values.decodeIfPresent(Date.self, forKey: .trashedAt), trashRootID: try values.decodeIfPresent(UUID.self, forKey: .trashRootID),
+            blobID: try values.decodeIfPresent(UUID.self, forKey: .blobID))
+    }
+}
+
+extension VaultCatalog {
+    private enum CodingKeys: String, CodingKey { case version, vaultID, items, folders }
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(version: try values.decode(Int.self, forKey: .version), vaultID: try values.decode(UUID.self, forKey: .vaultID),
+            items: try values.decode([VaultItem].self, forKey: .items),
+            folders: try values.decodeIfPresent([VaultFolder].self, forKey: .folders) ?? [])
+    }
 }
 
 /// Only ciphertext and wrapped keys are included. Item names live in the sealed catalog.

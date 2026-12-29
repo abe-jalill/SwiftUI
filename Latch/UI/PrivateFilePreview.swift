@@ -86,6 +86,7 @@ struct PrivateText: View {
 
 struct FileInformation: View {
     let item: VaultItem
+    @EnvironmentObject private var store: VaultStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -93,6 +94,7 @@ struct FileInformation: View {
                 .font(.subheadline.weight(.semibold)).foregroundStyle(LatchStyle.accent)
             information("File type", value: UTType(item.contentType)?.localizedDescription ?? "File")
             information("Size", value: ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file))
+            information("Folder", value: store.folderPath(item.folderID))
             information("Added", value: item.createdAt.formatted(date: .abbreviated, time: .shortened))
             information("Modified", value: item.modifiedAt.formatted(date: .abbreviated, time: .shortened))
             Divider().overlay(LatchStyle.line)

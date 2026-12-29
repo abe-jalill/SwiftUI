@@ -4,7 +4,8 @@ import PDFKit
 import UIKit
 
 struct ItemDetailView: View {
-    let item: VaultItem
+    private let initialItem: VaultItem
+    init(item: VaultItem) { initialItem = item }
     @EnvironmentObject private var store: VaultStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -15,6 +16,10 @@ struct ItemDetailView: View {
     @State private var confirmDelete = false
     @State private var export = false
     @State private var showInfo = false
+    @State private var editNote = false
+    @State private var rename = false
+    @State private var move = false
+    private var item: VaultItem { store.items.first(where: { $0.id == initialItem.id }) ?? initialItem }
 
     var body: some View {
         GeometryReader { geometry in
@@ -59,14 +64,23 @@ struct ItemDetailView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if item.kind == .note { Button("Edit note", systemImage: "square.and.pencil") { editNote = true } }
+                    Button("Rename", systemImage: "pencil") { rename = true }
+                    Button("Move to folder", systemImage: "folder") { move = true }
+                    Button(item.isStarred ? "Remove star" : "Add to Starred", systemImage: "star") {
+                        do { try store.setStarred([item.id], value: !item.isStarred) } catch { self.error = error.localizedDescription }
+                    }
+                    Button("Make a copy", systemImage: "doc.on.doc") {
+                        do { try store.duplicate(item.id) } catch { self.error = error.localizedDescription }
+                    }
                     Button("Export a copy", systemImage: "square.and.arrow.up") { export = true }
                     Button("File information", systemImage: "info.circle") { showInfo = true }
-                    Button("Delete from vault", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    Button("Move to Trash", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } label: { Image(systemName: "ellipsis").frame(minWidth: 32, minHeight: 44) }
                     .accessibilityLabel("File actions")
             }
         }
-        .task {
+        .task(id: item.modifiedAt) {
             do {
                 let contents = try store.contents(item)
                 data = contents
@@ -82,13 +96,18 @@ struct ItemDetailView: View {
         .alert("Couldn't complete that", isPresented: Binding(get: { error != nil && data != nil }, set: { if !$0 { error = nil } })) {
             Button("OK", role: .cancel) { error = nil }
         } message: { Text(error ?? "") }
-        .confirmationDialog("Delete this item from your vault?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete item", role: .destructive) {
+        .confirmationDialog("Move this item to Trash?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Move to Trash", role: .destructive) {
                 do { try store.delete(item); dismiss() }
                 catch { self.error = error.localizedDescription }
             }
-        } message: { Text("Earlier iCloud snapshots may still contain this item.") }
+        } message: { Text("You can restore it from Trash. It stays encrypted and still counts toward storage.") }
         .sheet(isPresented: $export) { ExportView(item: item) }
+        .sheet(isPresented: $editNote) { NoteComposerView(item: item) }
+        .sheet(isPresented: $rename) { RenameItemView(item: item) }
+        .sheet(isPresented: $move) {
+            DestinationPicker(title: "Move to folder", actionTitle: "Move here", initialFolderID: item.folderID) { try store.move([item.id], to: $0) }
+        }
         .sheet(isPresented: $showInfo) {
             SheetScaffold(title: "File information") {
                 heading(compact: false)
@@ -102,7 +121,7 @@ struct ItemDetailView: View {
             if !compact { Eyebrow(text: item.kind == .note ? "A thought, kept safe" : "Kept just for you") }
             Text(item.name)
                 .font(.system(compact ? .title3 : .title, design: .serif))
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : (compact ? 1 : 3))
+                .lineLimit(showInfo || dynamicTypeSize.isAccessibilitySize ? nil : (compact ? 1 : 3))
                 .textSelection(.enabled)
                 .accessibilityAddTraits(.isHeader)
             if !compact {
@@ -202,11 +221,13 @@ private struct PrivatePDF: UIViewRepresentable {
 }
 
 struct NoteComposerView: View {
+    var item: VaultItem? = nil
     @EnvironmentObject private var store: VaultStore
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var text = ""
     @State private var error: String?
+    @State private var expectedSession: UUID?
 
     var body: some View {
         NavigationStack {
@@ -226,19 +247,33 @@ struct NoteComposerView: View {
                 Label("Encrypted when you save.", systemImage: "lock").font(.caption).foregroundStyle(.secondary)
             }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
                 .background(LatchStyle.background)
-                .navigationTitle("New note").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle(item == nil ? "New note" : "Edit note").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save") {
-                            do { try store.addNote(title: title, text: text); dismiss() }
+                            do {
+                                if let item = item { try store.updateNote(item.id, title: title, text: text, expectedSession: expectedSession) }
+                                else { try store.addNote(title: title, text: text) }
+                                dismiss()
+                            }
                             catch { self.error = error.localizedDescription }
                         }.fontWeight(.semibold).disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
         }
         .privacyShield()
-        .onDisappear { title = ""; text = "" }
+        .task {
+            expectedSession = store.sessionID
+            if let item = item {
+                do {
+                    title = item.name
+                    guard let content = String(data: try store.contents(item), encoding: .utf8) else { throw LatchError.message("This note isn't readable UTF-8 text.") }
+                    text = content
+                } catch { self.error = error.localizedDescription }
+            }
+        }
+        .onDisappear { title = ""; text = ""; expectedSession = nil }
     }
 }
 
