@@ -1,0 +1,51 @@
+name: iOS build and tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 16.4 when available
+        run: |
+          if [ -d /Applications/Xcode_16.4.app ]; then
+            echo "DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer" >> "$GITHUB_ENV"
+          fi
+      - name: Check project
+        run: python3 scripts/verify_project.py
+      - name: Compile normal app and run native XCTest
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          DESTINATION=$(python3 scripts/simulator_destination.py)
+          xcodebuild test -project Latch.xcodeproj -scheme Latch -configuration Debug \
+            -destination "$DESTINATION" -derivedDataPath build/Tests \
+            -resultBundlePath artifacts/LatchTests.xcresult \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee artifacts/native-tests.log
+      - name: Build the SwiftUI simulator preview
+        run: |
+          set -euo pipefail
+          xcodebuild build -project Latch.xcodeproj -scheme Latch -configuration Preview \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/Preview \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            2>&1 | tee artifacts/preview-build.log
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Preview/Build/Products/Preview-iphonesimulator/Latch.app \
+            artifacts/Latch-Simulator-Preview.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Latch-iOS-results
+          path: artifacts/
