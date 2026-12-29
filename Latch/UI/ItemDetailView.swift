@@ -62,7 +62,7 @@ struct ItemDetailView: View {
                     Button("Export a copy", systemImage: "square.and.arrow.up") { export = true }
                     Button("File information", systemImage: "info.circle") { showInfo = true }
                     Button("Delete from vault", systemImage: "trash", role: .destructive) { confirmDelete = true }
-                } label: { Image(systemName: "ellipsis") .frame(minWidth: 32, minHeight: 44) }
+                } label: { Image(systemName: "ellipsis").frame(minWidth: 32, minHeight: 44) }
                     .accessibilityLabel("File actions")
             }
         }
@@ -147,26 +147,42 @@ struct ItemDetailView: View {
     }
 
     private var actionBar: some View {
-        HStack(spacing: 16) {
-            if !dynamicTypeSize.isAccessibilitySize {
-                Label {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Only in your vault").font(.caption.weight(.semibold))
-                        Text("Encrypted on this iPhone").font(.caption2).foregroundStyle(LatchStyle.muted)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                exportButton.frame(maxWidth: .infinity)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Private by design").font(.caption.weight(.semibold))
+                                Text("Encrypted on this iPhone").font(.caption2).foregroundStyle(LatchStyle.muted)
+                            }
+                        } icon: { Image(systemName: "lock.shield").foregroundStyle(LatchStyle.accent) }
+                        .fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        exportButton.fixedSize(horizontal: true, vertical: false)
                     }
-                } icon: { Image(systemName: "lock.shield").foregroundStyle(LatchStyle.accent) }
-                Spacer(minLength: 0)
+                    HStack(spacing: 12) {
+                        Image(systemName: "lock.shield").foregroundStyle(LatchStyle.accent).accessibilityLabel("Encrypted file")
+                        Spacer(minLength: 0)
+                        exportButton
+                    }
+                }
             }
-            Button { export = true } label: {
-                Label("Export copy", systemImage: "square.and.arrow.up")
-                    .font(.subheadline.weight(.semibold)).padding(.vertical, 6)
-                    .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
-            }.buttonStyle(.borderedProminent).tint(LatchStyle.button).controlSize(.large)
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
         .frame(maxWidth: 1320).frame(maxWidth: .infinity)
         .background(LatchStyle.background)
         .overlay(alignment: .top) { Rectangle().fill(LatchStyle.line).frame(height: 1) }
+    }
+
+    private var exportButton: some View {
+        Button { export = true } label: {
+            Label("Export copy", systemImage: "square.and.arrow.up")
+                .font(.subheadline.weight(.semibold)).padding(.vertical, 6)
+                .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil)
+        }.buttonStyle(.borderedProminent).tint(LatchStyle.button).controlSize(.large)
     }
 }
 

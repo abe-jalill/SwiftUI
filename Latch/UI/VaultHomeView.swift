@@ -239,12 +239,12 @@ struct VaultHomeView: View {
             Image(systemName: search.isEmpty ? "square.stack.3d.up" : "magnifyingglass")
                 .font(.system(size: 33, weight: .ultraLight)).padding(.top, 22)
             Text(search.isEmpty ? "Room for what matters." : "Nothing here yet.")
-                .font(.system(size: 23, weight: .regular, design: .serif))
+                .font(.system(.title2, design: .serif))
             Text(search.isEmpty ? "Add a photo, write a note, or bring a file.\nYour originals stay where they are." : "Try another name or category.")
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .padding(.bottom, 22)
         }
-        .frame(maxWidth: .infinity, minHeight: 220)
+        .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 220)
         .overlay(RoundedRectangle(cornerRadius: 23).stroke(LatchStyle.line, style: StrokeStyle(lineWidth: 1, dash: [5, 5])))
     }
 

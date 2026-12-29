@@ -18,7 +18,7 @@ struct SettingsView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }.padding(.vertical, 12)
-                }
+                }.listRowBackground(LatchStyle.card)
                 Section("Locking") {
                     NavigationLink {
                         LockDelayView(background: true)
@@ -27,7 +27,7 @@ struct SettingsView: View {
                         LockDelayView(background: false)
                     } label: { settingRow("When inactive", value: duration(store.preferences.idleDelay)) }
                     Button("Lock now", systemImage: "lock") { store.lock(); dismiss() }
-                }
+                }.listRowBackground(LatchStyle.card)
                 Section {
                     Button("Add a backup key", systemImage: "plus.circle") { addKey = true }.disabled(store.keyCount >= 16)
                     ForEach(store.header?.keys ?? []) { key in
@@ -35,7 +35,7 @@ struct SettingsView: View {
                     }
                 } header: { Text("Physical keys") } footer: {
                     Text("All paired keys open this vault. To replace lost keys, lock the vault and choose recovery. Keep the recovery key you saved during setup.")
-                }
+                }.listRowBackground(LatchStyle.card)
                 Section {
                     Toggle("Encrypted iCloud backup", isOn: Binding(get: { store.preferences.cloudBackup }, set: { store.setCloudBackup($0) }))
                     if store.preferences.cloudBackup {
@@ -56,12 +56,12 @@ struct SettingsView: View {
                     }
                 } header: { Text("A second copy") } footer: {
                     Text("Optional versioned copies in your private iCloud storage. Only encrypted files and wrapped keys are uploaded. Turning this off keeps existing backups. Restore before creating a vault on a replacement iPhone.")
-                }
+                }.listRowBackground(LatchStyle.card)
                 Section("Appearance") {
                     Picker("Theme", selection: $store.preferences.appearance) {
                         ForEach(AppAppearance.allCases) { value in Text(value.label).tag(value.rawValue) }
                     }
-                }
+                }.listRowBackground(LatchStyle.card)
                 Section {
                     LabeledContent("Storage used", value: ByteCountFormatter.string(fromByteCount: Int64(store.usedBytes), countStyle: .file))
                     LabeledContent("Build", value: "0.1 · Development")
@@ -69,10 +69,9 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 } header: { Text("On this iPhone") } footer: {
                     Text("This starter build supports one vault, files up to 20 MB, and 50 MB total. Ordinary NFC tags can be copied. Use test files until real-device and security validation are complete.")
-                }
+                }.listRowBackground(LatchStyle.card)
             }
             .scrollContentBackground(.hidden).background(LatchStyle.background)
-            .listRowBackground(LatchStyle.card)
             .navigationTitle("Your settings").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if !embedded { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
